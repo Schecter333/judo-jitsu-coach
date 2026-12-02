@@ -115,7 +115,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:20px}
         <h3>Avoid</h3>
         <ul id="avoid"></ul>
         <a class="vid" id="vid" href="#" target="_blank" rel="noopener">Watch real examples on YouTube ↗</a>
-        <p class="note" style="margin-top:12px"><span class="legend"></span>Red shows the main working area. The mannequin is a simplified guide to the path and positions; check finer details like wrist and finger position in the videos.</p>
+        <p class="note" style="margin-top:12px"><span class="legend"></span>Red shows the main working area. The figure is a simplified guide to the path and positions; check finer details like wrist and finger position in the videos.</p>
       </div>
     </div>
   </div>
@@ -330,6 +330,56 @@ const B={pelvis:mk(gBox,mBody),abd:mk(gBox,mBody),chest:mk(gBox,mBody),neck:mk(g
   B['js'+s]=mk(gSph,mJoint);B['je'+s]=mk(gSph,mJoint);B['jw'+s]=mk(gSph,mJoint);B['jh'+s]=mk(gSph,mJoint);B['jk'+s]=mk(gSph,mJoint);B['ja'+s]=mk(gSph,mJoint);});
 const GROUPS={legs:['thL','thR','snL','snR'],thighs:['thL','thR'],shins:['snL','snR','ftL','ftR'],arms:['uaL','uaR','faL','faR'],fore:['faL','faR','hdL','hdR'],back:['chest'],core:['abd','pelvis'],neck:['neck','head']};
 
+/* ---------- smooth athlete body (one-piece mesh, working muscles in red) ---------- */
+const va=a=>[a.x,a.y,a.z],aA=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],aS=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],aM=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],aD=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ aX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],aL=a=>Math.hypot(a[0],a[1],a[2]),aN=a=>{const l=aL(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},aLv=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
+function SMesh(){this.v=[];this.i=[]}
+SMesh.prototype.vert=function(p,n,c){this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2]);return this.v.length/9-1};
+SMesh.prototype.tube=function(Pt,ref,prof,colf,ns,o){o=o||{};const n=Pt.length,base=this.v.length/9;let X=null;const R=[];
+ for(let k=0;k<n;k++){const t=k/(n-1);let T=aN(k===0?aS(Pt[1],Pt[0]):k===n-1?aS(Pt[n-1],Pt[n-2]):aS(Pt[k+1],Pt[k-1]));
+  const s=X||ref;let Xk=aS(s,aM(T,aD(s,T)));if(aL(Xk)<1e-5)Xk=aX(T,[0,1,0]);Xk=aN(Xk);X=Xk;const Yk=aX(T,Xk);const pr=prof(t),c=colf(t);R.push({c:Pt[k],X:Xk,Y:Yk,T,rx:pr[0],ry:pr[1],col:c});
+  for(let j=0;j<ns;j++){const a=j/ns*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a);this.vert(aA(Pt[k],aA(aM(Xk,ca*pr[0]),aM(Yk,sa*pr[1]))),aN(aA(aM(Xk,ca/pr[0]),aM(Yk,sa/pr[1]))),c)}}
+ for(let k=0;k<n-1;k++){const a=base+k*ns,b=a+ns;for(let j=0;j<ns;j++){const j1=(j+1)%ns;this.i.push(a+j,b+j,b+j1,a+j,b+j1,a+j1)}}
+ const cap=(rg,dir,start)=>{let prev=start;for(let s=1;s<=3;s++){const th=s/4*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th),st=this.v.length/9;
+   for(let j=0;j<ns;j++){const a=j/ns*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a);this.vert(aA(aA(rg.c,aA(aM(rg.X,ca*rg.rx*cs),aM(rg.Y,sa*rg.ry*cs))),aM(dir,Math.min(rg.rx,rg.ry)*sn)),aN(aA(aM(aN(aA(aM(rg.X,ca),aM(rg.Y,sa))),cs),aM(dir,sn))),rg.col)}
+   for(let j=0;j<ns;j++){const j1=(j+1)%ns;this.i.push(prev+j,st+j,st+j1,prev+j,st+j1,prev+j1)}prev=st}
+  const pole=this.vert(aA(rg.c,aM(dir,Math.min(rg.rx,rg.ry))),dir,rg.col);for(let j=0;j<ns;j++)this.i.push(prev+j,pole,prev+(j+1)%ns)};
+ if(o.capStart)cap(R[0],aM(R[0].T,-1),base);if(o.capEnd)cap(R[n-1],R[n-1].T,base+(n-1)*ns)};
+SMesh.prototype.ellip=function(c,X,Y,Z,a,b,h,col,nl,nm){const base=this.v.length/9;for(let i=0;i<=nl;i++){const th=i/nl*Math.PI,st=Math.sin(th),ct=Math.cos(th);for(let j=0;j<nm;j++){const ph=j/nm*2*Math.PI,cp=Math.cos(ph),sp=Math.sin(ph);
+  this.vert(aA(c,aA(aA(aM(X,a*st*cp),aM(Y,b*st*sp)),aM(Z,h*ct))),aN(aA(aA(aM(X,st*cp/a),aM(Y,st*sp/b)),aM(Z,ct/h))),col)}}
+ for(let i=0;i<nl;i++)for(let j=0;j<nm;j++){const j1=(j+1)%nm,a0=base+i*nm,a1=base+(i+1)*nm;this.i.push(a0+j,a1+j,a1+j1,a0+j,a1+j1,a0+j1)}};
+const sProf=pts=>t=>{let i=0;while(i<pts.length-2&&t>pts[i+1][0])i++;const A=pts[i],B=pts[i+1],u=Math.min(1,Math.max(0,(t-A[0])/((B[0]-A[0])||1)));return[A[1]+(B[1]-A[1])*u,(A[2]??A[1])+((B[2]??B[1])-(A[2]??A[1]))*u]};
+function sLimb(A,B,C,n,dl){const o=[];const P0=aLv(A,B,1-2*dl),P2=aLv(B,C,2*dl);for(let k=0;k<n;k++){const t=k/(n-1);
+ if(t<.5-dl)o.push(aLv(A,B,t/.5));else if(t>.5+dl)o.push(aLv(B,C,(t-.5)/.5));else{const s=(t-(.5-dl))/(2*dl);o.push(aA(aA(aM(P0,(1-s)*(1-s)),aM(B,2*(1-s)*s)),aM(P2,s*s)))}}return o}
+const BODYC={skin:[.8,.82,.85],short:[.16,.17,.2],hot:[.9,.2,.16],shoe:[.13,.14,.16],face:[.42,.45,.5]};
+const S_LEG=sProf([[0,.1],[.18,.092],[.42,.066],[.5,.06],[.62,.068],[.72,.064],[.9,.045],[1,.042]]),S_ARM=sProf([[0,.068],[.22,.062],[.42,.05],[.5,.046],[.6,.05],[.8,.042],[.92,.034],[1,.032]]);
+const S_TOR=sProf([[0,.1,.08],[.08,.16,.11],[.22,.172,.115],[.42,.148,.1],[.62,.182,.118],[.8,.205,.125],[.9,.2,.11],[.96,.15,.085],[1,.07,.06]]);
+let HL=new Set();const hot=g=>HL.has(g);
+function buildAthlete(M,J){const f=J.f,up=va(f.up),lat=va(f.lat),P=va(f.P),C=va(f.C);
+ const Pb=aS(P,aM(up,.11)),Ct=aA(C,aM(up,.05)),tp=[];for(let k=0;k<18;k++){const u=k/17;tp.push(u<.22?aLv(Pb,P,u/.22):aLv(P,Ct,(u-.22)/.78))}
+ M.tube(tp,lat,S_TOR,t=>t<.3?BODYC.short:(hot("back")&&t>.55&&t<.95)||(hot("core")&&t>=.3&&t<.6)?BODYC.hot:BODYC.skin,16,{capStart:true});
+ for(const L of[J.LL,J.RL]){const H=va(L.H),K=va(L.K),A=va(L.A);
+  M.tube(sLimb(aA(H,aM(up,.03)),K,A,20,.07),lat,S_LEG,t=>t<.3?BODYC.short:(hot("legs")||(hot("thighs")&&t<.5)||(hot("shins")&&t>.5))?BODYC.hot:BODYC.skin,12,{capEnd:true});
+  let fd=va(L.t);fd=aN([fd[0],fd[1]*.3,fd[2]]);const side=aN(aX(fd,[0,1,0])),u2=aN(aX(side,fd));const sc2=hot("shins")?BODYC.hot:BODYC.shoe;
+  M.tube([aA(A,aA(aM(fd,-.05),aM(u2,-.035))),aA(A,aA(aM(fd,.02),aM(u2,-.03))),aA(A,aA(aM(fd,.11),aM(u2,-.04))),aA(A,aA(aM(fd,.17),aM(u2,-.048)))],side,sProf([[0,.038,.032],[.35,.047,.038],[.75,.048,.026],[1,.038,.02]]),()=>sc2,10,{capStart:true,capEnd:true})}
+ for(const a of[J.L,J.R]){const S=va(a.S),E=va(a.E),W=va(a.W),d=aN(va(a.d));
+  M.tube(sLimb(S,E,W,18,.07),va(f.fwd),S_ARM,t=>(hot("arms")||(hot("fore")&&t>.5))?BODYC.hot:BODYC.skin,12,{capStart:true});
+  let sv=aS(lat,aM(d,aD(lat,d)));sv=aL(sv)<.1?aN(aX(d,[0,1,0])):aN(sv);
+  M.tube([W,aA(W,aM(d,.045)),aA(W,aM(d,.09))],sv,sProf([[0,.032,.022],[.45,.044,.024],[1,.034,.018]]),()=>hot("fore")?BODYC.hot:BODYC.skin,10,{capEnd:true})}
+ const hup=va(J.hup),hf=va(J.hf),Hc=va(J.head);let Rh=aS(lat,aM(hup,aD(lat,hup)));Rh=aN(Rh);const Fh=aN(aX(Rh,hup));const F2=aD(Fh,hf)<0?aM(Fh,-1):Fh;
+ const nc=hot("neck")?BODYC.hot:BODYC.skin;M.tube([C,aLv(C,va(J.nk),.6),aA(va(J.nk),aM(hup,.05))],lat,()=>[.056,.053],()=>nc,10);
+ M.ellip(Hc,Rh,F2,hup,.09,.103,.118,nc,12,16);for(const sg of[1,-1]){M.ellip(aA(Hc,aA(aM(Rh,.088*sg),aM(F2,-.008))),Rh,F2,hup,.014,.022,.03,nc,5,8);M.ellip(aA(Hc,aA(aA(aM(F2,.093),aM(Rh,.034*sg)),aM(hup,.018))),Rh,F2,hup,.011,.008,.009,BODYC.face,4,8)}
+ M.ellip(aA(Hc,aA(aM(F2,.1),aM(hup,-.012))),Rh,F2,hup,.016,.022,.026,nc,5,8)}
+const bodyGeo=new T.BufferGeometry(),bodyMesh=new T.Mesh(bodyGeo,new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.04}));
+bodyMesh.castShadow=true;bodyMesh.receiveShadow=true;bodyMesh.frustumCulled=false;scene.add(bodyMesh);let bodyN=-1,bP,bNn,bC;
+Object.values(B).forEach(m=>{m.visible=false});
+function updateBody(J){const M=new SMesh();buildAthlete(M,J);const n=M.v.length/9;
+ if(n!==bodyN){bodyN=n;bP=new Float32Array(n*3);bNn=new Float32Array(n*3);bC=new Float32Array(n*3);
+  bodyGeo.setAttribute("position",new T.BufferAttribute(bP,3));bodyGeo.setAttribute("normal",new T.BufferAttribute(bNn,3));bodyGeo.setAttribute("color",new T.BufferAttribute(bC,3));
+  bodyGeo.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(M.i):new Uint16Array(M.i),1))}
+ const v=M.v;for(let i=0;i<n;i++){const o=i*9,q=i*3;bP[q]=v[o];bP[q+1]=v[o+1];bP[q+2]=v[o+2];bNn[q]=v[o+3];bNn[q+1]=v[o+4];bNn[q+2]=v[o+5];bC[q]=v[o+6];bC[q+1]=v[o+7];bC[q+2]=v[o+8]}
+ bodyGeo.attributes.position.needsUpdate=true;bodyGeo.attributes.normal.needsUpdate=true;bodyGeo.attributes.color.needsUpdate=true;bodyGeo.computeBoundingSphere()}
+
 function cyl(m,a,b,r){const d=b.clone().sub(a);const L=d.length()||1e-4;m.position.copy(a).add(b).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(UPV,d.multiplyScalar(1/L));m.scale.set(r,L,r);}
 function boxAB(m,a,b,lat,w,dp){const y=b.clone().sub(a);const L=y.length()||1e-4;y.multiplyScalar(1/L);const x=lat.clone().addScaledVector(y,-lat.dot(y));if(x.lengthSq()<1e-6)x.set(1,0,0);x.normalize();const z=new T.Vector3().crossVectors(x,y);m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));m.position.copy(a).add(b).multiplyScalar(0.5);m.scale.set(w,L,dp);}
 const sph=(m,p,r)=>{m.position.copy(p);m.scale.setScalar(r);};
@@ -419,6 +469,7 @@ function select(id,push){const e=EX.find(x=>x.id===id)||EX[0];ex=e;tl=buildTL(e)
   $('avoid').innerHTML=e.avoid.map(c=>`<li>${c}</li>`).join('');$('grip').textContent=e.grip;$('vid').href=YT(e.q);
   Object.values(B).forEach(m=>{if(m.material!==mJoint&&m.material!==mFace)m.material=mBody;});
   e.hl.forEach(g=>GROUPS[g].forEach(k=>{B[k].material=mHot;}));
+  HL=new Set(e.hl);
   buildProps(e);tgt.set(e.cam[3],e.cam[4],e.cam[5]);view('angle');grid.position.z=0;
   if(push&&location.hash!=='#'+e.id)history.replaceState(null,'','#'+e.id);}
 $('list').addEventListener('click',e=>{const b=e.target.closest('.ex');if(b)select(b.dataset.id,true);});
@@ -436,7 +487,7 @@ select(location.hash.slice(1),false);
 
 let last=performance.now();
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(playing)time+=dt*speed;
-  const r=poseAt(time);const J=joints(r.p);pose(J);updaters.forEach(f=>f(J));
+  const r=poseAt(time);const J=joints(r.p);pose(J);updateBody(J);updaters.forEach(f=>f(J));
   if(ex.walk)grid.position.z=-((time*ex.walk)%0.5);
   if(r.n!==lastLabel){$('phase').textContent=r.n;lastLabel=r.n;}
   if(playing)scrub.value=Math.round(r.tt/tl.T*1000);

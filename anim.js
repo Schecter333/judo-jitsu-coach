@@ -204,12 +204,123 @@ function smoothFigs(d,s,a){if(!d||a>=1)return JSON.parse(JSON.stringify(s));cons
   for(const p of TP)t[p]=lv(A.t[p],B.t[p],a);for(const p of TV)if(B.t[p])t[p]=nrm(lv(A.t[p]||B.t[p],B.t[p],a));
   for(const f of["R","U","F"]){t.b[f]=nrm(lv(A.t.b[f],B.t.b[f],a));t.c[f]=nrm(lv(A.t.c[f],B.t.c[f],a))}
   const n={t};for(const p of PTS)if(B[p])n[p]=A[p]?lv(A[p],B[p],a):B[p];o[k]=n}return o}
+/* ---- WebGL renderer: smooth one-piece figures, soft lighting, cast shadows ---- */
+const GLC={tori:{gi:[.2,.43,.9],line:[.1,.25,.6],belt:[.07,.07,.09]},uke:{gi:[.93,.93,.91],line:[.66,.68,.72],belt:[.13,.35,.85]},skin:[.88,.67,.52],hair:[.16,.13,.11],eye:[.08,.06,.05]};
+function hexRGB(h,def){h=String(h||"").trim();const m=h.match(/^#([0-9a-f]{6})$/i);if(!m)return def;const n=parseInt(m[1],16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]}
+function Mesh(){this.v=[];this.i=[]}
+Mesh.prototype.vert=function(p,n,c){this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2]);return this.v.length/9-1};
+/* tube along points with per-point frames; rx along X, ry along Y */
+Mesh.prototype.tube=function(P,ref,prof,colf,ns,o){o=o||{};const n=P.length,base=this.v.length/9;let X=null;const rings=[];
+ for(let k=0;k<n;k++){const t=k/(n-1);let T=o.closed?sub(P[(k+1)%n],P[(k-1+n)%n]):k===0?sub(P[1],P[0]):k===n-1?sub(P[n-1],P[n-2]):sub(P[k+1],P[k-1]);T=nrm(T);
+  let r=o.frame?o.frame(k,T):null;let Xk,Yk;if(r){Xk=r[0];Yk=r[1]}else{const s=X||ref;Xk=sub(s,sc(T,dot(s,T)));if(len(Xk)<1e-5)Xk=cross(T,[0,1,0]);Xk=nrm(Xk);X=Xk;Yk=cross(T,Xk)}
+  const[rx,ry]=prof(t);const col=colf(t);rings.push({c:P[k],X:Xk,Y:Yk,T,rx,ry,col});
+  for(let j=0;j<ns;j++){const a=j/ns*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a);this.vert(add(P[k],add(sc(Xk,ca*rx),sc(Yk,sa*ry))),nrm(add(sc(Xk,ca/Math.max(rx,1e-4)),sc(Yk,sa/Math.max(ry,1e-4)))),col)}}
+ const R=o.closed?n:n-1;for(let k=0;k<R;k++){const a=base+k*ns,b=base+((k+1)%n)*ns;for(let j=0;j<ns;j++){const j1=(j+1)%ns;this.i.push(a+j,b+j,b+j1,a+j,b+j1,a+j1)}}
+ const cap=(rg,dir,first)=>{const bi=this.v.length/9;const steps=3;let prevStart=first?base:base+(n-1)*ns;
+  for(let s=1;s<=steps;s++){const th=s/(steps+1)*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th);const st=this.v.length/9;
+   for(let j=0;j<ns;j++){const a=j/ns*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a);const rad=add(sc(rg.X,ca*rg.rx*cs),sc(rg.Y,sa*rg.ry*cs));
+    const p=add(add(rg.c,rad),sc(dir,Math.min(rg.rx,rg.ry)*sn));this.vert(p,nrm(add(sc(nrm(add(sc(rg.X,ca),sc(rg.Y,sa))),cs),sc(dir,sn))),rg.col)}
+   for(let j=0;j<ns;j++){const j1=(j+1)%ns;this.i.push(prevStart+j,st+j,st+j1,prevStart+j,st+j1,prevStart+j1)}prevStart=st}
+  const pole=this.vert(add(rg.c,sc(dir,Math.min(rg.rx,rg.ry))),dir,rg.col);for(let j=0;j<ns;j++)this.i.push(prevStart+j,pole,prevStart+(j+1)%ns)};
+ if(o.capStart)cap(rings[0],sc(rings[0].T,-1),true);if(o.capEnd)cap(rings[n-1],rings[n-1].T,false)};
+/* ellipsoid with axes X,Y,Z (Z = pole axis), optional latitude limit */
+Mesh.prototype.ellip=function(c,X,Y,Z,a,b,h,col,nl,nm,maxLat){nl=nl||10;nm=nm||14;maxLat=maxLat||Math.PI;const base=this.v.length/9;
+ for(let i=0;i<=nl;i++){const th=i/nl*maxLat,st=Math.sin(th),ct=Math.cos(th);for(let j=0;j<nm;j++){const ph=j/nm*2*Math.PI,cp=Math.cos(ph),sp=Math.sin(ph);
+  const p=add(c,add(add(sc(X,a*st*cp),sc(Y,b*st*sp)),sc(Z,h*ct)));const nn=nrm(add(add(sc(X,st*cp/a),sc(Y,st*sp/b)),sc(Z,ct/h)));this.vert(p,nn,col)}}
+ for(let i=0;i<nl;i++)for(let j=0;j<nm;j++){const j1=(j+1)%nm,a0=base+i*nm,a1=base+(i+1)*nm;this.i.push(a0+j,a1+j,a1+j1,a0+j,a1+j1,a0+j1)}};
+const lerpProf=(pts)=>t=>{let i=0;while(i<pts.length-2&&t>pts[i+1][0])i++;const A=pts[i],B=pts[i+1],u=Math.min(1,Math.max(0,(t-A[0])/((B[0]-A[0])||1)));return[A[1]+(B[1]-A[1])*u,(A[2]??A[1])+((B[2]??B[1])-(A[2]??A[1]))*u]};
+function limbPts(A,B,C,n,dl){const o=[];const P0=lv(A,B,1-2*dl),P2=lv(B,C,2*dl);for(let k=0;k<n;k++){const t=k/(n-1);
+ if(t<.5-dl)o.push(lv(A,B,t/.5));else if(t>.5+dl)o.push(lv(B,C,(t-.5)/.5));else{const s=(t-(.5-dl))/(2*dl);o.push(add(add(sc(P0,(1-s)*(1-s)),sc(B,2*(1-s)*s)),sc(P2,s*s)))}}return o}
+const LEGP=lerpProf([[0,.1],[.2,.088],[.45,.064],[.5,.061],[.62,.066],[.75,.062],[.9,.056],[.92,.044],[1,.04]]);
+const ARMP=lerpProf([[0,.07],[.2,.062],[.44,.05],[.5,.047],[.6,.051],[.8,.045],[.87,.044],[.89,.034],[1,.031]]);
+const TORP=lerpProf([[0,.1,.08],[.08,.16,.115],[.22,.178,.122],[.42,.153,.106],[.62,.18,.12],[.8,.2,.128],[.9,.2,.11],[.96,.15,.085],[1,.07,.06]]);
+function buildFig(M,S,who){const C=GLC[who],t=S.t,b=t.b,cf=t.c,sk=GLC.skin;
+ // torso
+ const Pb=sub(t.P,sc(b.U,.11)),Ct=add(t.C,sc(cf.U,.05));const tp=[];const NT=18;
+ for(let k=0;k<NT;k++){const u=k/(NT-1);tp.push(u<.22?lv(Pb,t.P,u/.22):lv(t.P,Ct,(u-.22)/.78))}
+ M.tube(tp,b.R,TORP,()=>C.gi,16,{capStart:true,frame:(k,T)=>{const u=k/(NT-1),w=Math.min(1,Math.max(0,(u-.3)/.45));let R=nrm(lv(b.R,cf.R,w));R=nrm(sub(R,sc(T,dot(R,T))));return[R,cross(T,R)]}});
+ // lapels and belt
+ const fr=(p,d)=>add(p,sc(cf.F,d));
+ for(const sg of[1,-1])M.tube([fr(add(t.C,add(sc(cf.R,.075*sg),sc(cf.U,.02))),.11),fr(add(lv(t.P,t.C,.55),sc(cf.R,.02*sg)),.125),fr(add(lv(t.P,t.C,.3),sc(b.R,-.035*sg)),.125)],cf.U,()=>[.009,.009],()=>C.line,5);
+ const bc=add(t.P,sc(b.U,.06)),bp=[];for(let k=0;k<24;k++){const a=k/24*2*Math.PI;bp.push(add(bc,add(sc(b.R,Math.cos(a)*.188),sc(b.F,Math.sin(a)*.133))))}
+ M.tube(bp,b.U,()=>[.025,.011],()=>C.belt,6,{closed:true,frame:(k,T)=>{const o=nrm(sub(bp[k],bc));return[b.U,o]}});
+ const kn=add(bc,sc(b.F,.14));M.ellip(kn,b.R,b.U,b.F,.035,.026,.02,C.belt,6,10);
+ for(const sg of[1,-.8])M.tube([kn,add(kn,add(sc(b.U,-.09),sc(b.R,.025*sg))),add(kn,add(sc(b.U,-.19),sc(b.R,.045*sg)))],b.R,()=>[.022,.008],()=>C.belt,6,{frame:(k,T)=>[nrm(sub(b.R,sc(T,dot(b.R,T)))),b.F]});
+ // legs and feet
+ for(const sd of["L","R"]){const hp=sd==="L"?t.hipL:t.hipR,K=S["k"+sd],A=S["a"+sd],Tt=S["toe"+sd];
+  M.tube(limbPts(add(hp,sc(b.U,.03)),K,A,20,.07),b.R,LEGP,u=>u<.915?C.gi:sk,12,{capEnd:true});
+  const fd=nrm(sub(Tt,A)),side=nrm(cross(fd,[0,1,0])),up=nrm(cross(side,fd));
+  M.tube([add(A,add(sc(fd,-.045),sc(up,-.035))),add(A,add(sc(fd,.02),sc(up,-.03))),add(A,add(sc(fd,.1),sc(up,-.04))),add(A,add(sc(fd,.155),sc(up,-.048)))],side,lerpProf([[0,.035,.03],[.35,.045,.035],[.75,.046,.024],[1,.036,.018]]),()=>sk,10,{capStart:true,capEnd:true,frame:(k,T)=>{const s2=nrm(sub(side,sc(T,dot(side,T))));return[s2,cross(T,s2)]}})}
+ // arms and hands
+ for(const sd of["L","R"]){const sh=sd==="L"?t.shL:t.shR,E=S["e"+sd],Wr=S["w"+sd];
+  M.tube(limbPts(add(sh,sc(cf.U,-.01)),E,Wr,18,.07),cf.F,ARMP,u=>u<.885?C.gi:sk,12,{capStart:true});
+  const dir=nrm(sub(Wr,E));let sv=nrm(sub(cf.R,sc(dir,dot(cf.R,dir))));if(len(sv)<.1)sv=nrm(cross(dir,[0,1,0]));
+  M.tube([Wr,add(Wr,sc(dir,.045)),add(Wr,sc(dir,.09))],sv,lerpProf([[0,.032,.022],[.45,.044,.024],[1,.034,.018]]),()=>sk,10,{capEnd:true})}
+ // neck and head
+ const Uh=t.Uh||cf.U,Fh=t.Fh;let Rh=nrm(sub(cf.R,sc(Uh,dot(cf.R,Uh))));const Fh2=nrm(cross(Uh,Rh));
+ M.tube([t.C,lv(t.C,t.N,.6),add(t.N,sc(Uh,.04))],cf.R,()=>[.055,.052],()=>sk,10);
+ const Hc=add(t.H,sc(Uh,.005));M.ellip(Hc,Rh,Fh2,Uh,.09,.104,.118,sk,12,16);
+ M.ellip(add(Hc,add(sc(Fh2,-.03),sc(Uh,.03))),Rh,Fh2,Uh,.095,.1,.112,GLC.hair,7,16,Math.PI*.46);
+ for(const sg of[1,-1]){M.ellip(add(Hc,add(sc(Rh,.088*sg),sc(Fh2,-.008))),Rh,Fh2,Uh,.014,.022,.03,sk,5,8);
+  M.ellip(add(Hc,add(add(sc(Fh2,.093),sc(Rh,.034*sg)),sc(Uh,.018))),Rh,Fh2,Uh,.012,.008,.01,GLC.eye,4,8)}
+ M.ellip(add(Hc,add(sc(Fh2,.1),sc(Uh,-.012))),Rh,Fh2,Uh,.016,.022,.026,sk,5,8)}
+function makeGL(canvas){let gl=null;try{gl=canvas.getContext("webgl",{antialias:true,stencil:true,alpha:false})||canvas.getContext("experimental-webgl",{antialias:true,stencil:true,alpha:false})}catch(e){}
+ if(!gl)return null;
+ const VS=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform vec3 vCam,uR,uU,uF,vLd;uniform float uFoc,vShadow;uniform vec2 uHalf;varying vec3 vN,vC,vW;
+ void main(){vec3 p=aP;if(vShadow>.5){p=p-vLd*(p.y/vLd.y);p.y=.004;}vec3 d=p-vCam;float z=dot(d,uF);float n=.05,f=60.;
+ gl_Position=vec4(dot(d,uR)*uFoc/uHalf.x,dot(d,uU)*uFoc/uHalf.y,z*(f+n)/(f-n)-2.*f*n/(f-n),z);vN=aN;vC=aC;vW=p;}`;
+ const FS=`precision mediump float;uniform vec3 uCam,uLd,uBg;uniform float uShadow,uGround;uniform sampler2D uTex;varying vec3 vN,vC,vW;
+ void main(){if(uShadow>.5){gl_FragColor=vec4(0.,0.,.05,.22);return;}
+ if(uGround>.5){vec3 c=texture2D(uTex,(vW.xz+4.)/8.).rgb;float r=length(vW.xz-uCam.xz*0.)/4.;gl_FragColor=vec4(mix(c,uBg,smoothstep(.55,1.,r)),1.);return;}
+ vec3 N=normalize(vN);vec3 V=normalize(uCam-vW);if(dot(N,V)<0.)N=-N;float key=max(dot(N,uLd),0.);vec3 F2=normalize(vec3(-.6,.25,.7));float fill=max(dot(N,F2),0.);
+ float hemi=.5+.5*N.y;vec3 H=normalize(uLd+V);float sp=pow(max(dot(N,H),0.),30.)*.16;float rim=pow(1.-max(dot(N,V),0.),3.)*.25;
+ vec3 col=vC*(.30*hemi+.18+.62*key+.16*fill)+vec3(sp)+rim*vec3(.8,.86,1.);gl_FragColor=vec4(pow(col,vec3(.95)),1.);}`;
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+ let pr;try{pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){window.__glErr=gl.getProgramInfoLog(pr);return null}}catch(e){window.__glErr=e.message;return null}
+ gl.useProgram(pr);const U={};for(const n of["uCam","uR","uU","uF","uLd","uFoc","uShadow","uHalf","uGround","uTex","uBg","vCam","vLd","vShadow"])U[n]=gl.getUniformLocation(pr,n);
+ const u1=(n,v)=>{gl.uniform1f(U[n],v);gl.uniform1f(U["v"+n.slice(1)]||null,v)},u3=(n,v)=>{gl.uniform3fv(U[n],v);if(U["v"+n.slice(1)])gl.uniform3fv(U["v"+n.slice(1)],v)};
+ const A={p:gl.getAttribLocation(pr,"aP"),n:gl.getAttribLocation(pr,"aN"),c:gl.getAttribLocation(pr,"aC")};
+ const vb=gl.createBuffer(),ib=gl.createBuffer(),gb=gl.createBuffer();const ext=gl.getExtension("OES_element_index_uint");
+ const tex=gl.createTexture(),gc=document.createElement("canvas");gc.width=gc.height=1024;const g2=gc.getContext("2d");let gKey="";
+ const LD=nrm([-.42,.82,.4]);
+ function ground(bg,mat,ln,prints){const key=[bg,mat,ln,JSON.stringify(prints)].join("|");if(key===gKey)return;gKey=key;const S2=128;
+  g2.fillStyle=mat;g2.fillRect(0,0,1024,1024);g2.strokeStyle=ln;g2.lineWidth=2;for(let x=0;x<=8;x++){g2.beginPath();g2.moveTo(x*S2,0);g2.lineTo(x*S2,1024);g2.stroke()}for(let z=0;z<=8;z+=2){g2.beginPath();g2.moveTo(0,z*S2);g2.lineTo(1024,z*S2);g2.stroke()}
+  g2.font="700 22px Inter,sans-serif";g2.textAlign="center";g2.textBaseline="middle";
+  for(const f of prints){const cx=(f.x+4)*S2,cy=(f.z+4)*S2;g2.save();g2.translate(cx,cy);g2.rotate(-(f.yaw||0)*D);g2.fillStyle=f.who==="uke"?"rgba(120,126,138,.55)":(f.c||"rgba(226,54,44,.6)");g2.beginPath();g2.ellipse(0,0,.05*S2,.12*S2,0,0,7);g2.fill();g2.restore();
+   if(f.n!=null){g2.fillStyle="#fff";g2.fillText(String(f.n),cx,cy)}}
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,gc);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
+ const bind=()=>{gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(A.p);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,36,0);gl.enableVertexAttribArray(A.n);gl.vertexAttribPointer(A.n,3,gl.FLOAT,false,36,12);gl.enableVertexAttribArray(A.c);gl.vertexAttribPointer(A.c,3,gl.FLOAT,false,36,24)};
+ return{render(o){const{figs,CB,foc,W,H,pr:px}=o;const bg=hexRGB(o.bg,[.93,.95,.98]);
+  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(bg[0],bg[1],bg[2],1);gl.clearStencil(0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+  u3("uCam",CB.pos);gl.uniform3fv(U.uR,CB.r);gl.uniform3fv(U.uU,CB.u);gl.uniform3fv(U.uF,CB.f);u3("uLd",LD);gl.uniform1f(U.uFoc,foc);gl.uniform2f(U.uHalf,W/2,H/2);gl.uniform3fv(U.uBg,bg);
+  ground(o.bg,o.mat,o.ln,o.prints);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(U.uTex,0);
+  // ground quad
+  const gq=new Float32Array([-4,0,-4,0,1,0,0,0,0, 4,0,-4,0,1,0,0,0,0, 4,0,4,0,1,0,0,0,0, -4,0,-4,0,1,0,0,0,0, 4,0,4,0,1,0,0,0,0, -4,0,4,0,1,0,0,0,0]);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gb);gl.bufferData(gl.ARRAY_BUFFER,gq,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(A.p);gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,36,0);gl.enableVertexAttribArray(A.n);gl.vertexAttribPointer(A.n,3,gl.FLOAT,false,36,12);gl.enableVertexAttribArray(A.c);gl.vertexAttribPointer(A.c,3,gl.FLOAT,false,36,24);
+  gl.uniform1f(U.uGround,1);u1("uShadow",0);gl.drawArrays(gl.TRIANGLES,0,6);gl.uniform1f(U.uGround,0);
+  // figure mesh
+  const M=new Mesh();for(const k in figs)buildFig(M,figs[k],k);
+  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(M.v),gl.DYNAMIC_DRAW);bind();
+  const big=M.v.length/9>65000&&ext;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,big?new Uint32Array(M.i):new Uint16Array(M.i),gl.DYNAMIC_DRAW);const it=big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;
+  // shadows (stencil: each pixel darkened once)
+  gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  u1("uShadow",1);gl.drawElements(gl.TRIANGLES,M.i.length,it,0);u1("uShadow",0);
+  gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);gl.depthMask(true);
+  gl.drawElements(gl.TRIANGLES,M.i.length,it,0)},
+  destroy(){const e=gl.getExtension("WEBGL_lose_context");if(e)e.loseContext()}}}
+
 function Viewer(canvas,anim,opts){
  const ctx=canvas.getContext("2d");let W=0,H=0,dpr=1;
  const cam={yaw:anim.cam?.[0]??38,pitch:anim.cam?.[1]??16,dist:anim.cam?.[2]??4.4,tgt:anim.tgt||[0,.7,0]};
  const keys=build(anim),cache={},total=keys[keys.length-1].t;
  let buf=null,off=null,offc=null,disp=null,lastDraw=0,snapF=true,snap=true,time=0,playing=true,speed=1,last=0,raf=0,prev=null,alive=true,onStep=opts&&opts.onStep,curStep=-1;
- function size(){const r=canvas.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
+ let glc=null,GLR=null;if(!(opts&&opts.noGL)&&canvas.parentNode){glc=document.createElement("canvas");glc.setAttribute("aria-hidden","true");glc.style.cssText="position:absolute;pointer-events:none;display:block";
+  if(getComputedStyle(canvas.parentNode).position==="static")canvas.parentNode.style.position="relative";canvas.parentNode.insertBefore(glc,canvas);GLR=makeGL(glc);
+  if(GLR){canvas.style.position="relative";canvas.style.zIndex="1";canvas.style.background="transparent"}else{glc.remove();glc=null}}
+ function size(){const r=canvas.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  if(glc){const gd=Math.min(dpr,1.75);glc.width=Math.max(1,Math.round(W*gd));glc.height=Math.max(1,Math.round(H*gd));glc.style.left=canvas.offsetLeft+"px";glc.style.top=canvas.offsetTop+"px";glc.style.width=W+"px";glc.style.height=H+"px"}}
  const ro=new ResizeObserver(()=>{size();draw()});ro.observe(canvas);size();
  function camB(){const y=cam.yaw*D,p=cam.pitch*D;const pos=add(cam.tgt,[cam.dist*Math.cos(p)*Math.sin(y),cam.dist*Math.sin(p),cam.dist*Math.cos(p)*Math.cos(y)]);
   const f=nrm(sub(cam.tgt,pos)),r=nrm(cross(f,[0,1,0])),u=cross(r,f);return{pos,f,r,u}}
@@ -219,12 +330,12 @@ function Viewer(canvas,anim,opts){
  function stepAt(t){let i=0;while(i<keys.length-1&&keys[i+1].t<=t)i++;return i}
  function draw(){if(!W)return;CB=camB();ctx.setTransform(dpr,0,0,dpr,0,0);
   const css=getComputedStyle(canvas);const bg=css.getPropertyValue("--c3bg").trim()||"#eef2fa",mat=css.getPropertyValue("--c3mat").trim()||"#dbe4f5",ln=css.getPropertyValue("--c3line").trim()||"#b9c6e0",ink=css.getPropertyValue("--c3ink").trim()||"#121722";
-  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  if(GLR)ctx.clearRect(0,0,W,H);else{ctx.fillStyle=bg;ctx.fillRect(0,0,W,H)}
   // mat
   const poly=(pts,fill,stroke)=>{const pp=pts.map(proj);if(pp.some(x=>!x))return;ctx.beginPath();pp.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}};
-  poly([[-3,0,-3],[3,0,-3],[3,0,3],[-3,0,3]],mat);
+  if(!GLR){poly([[-3,0,-3],[3,0,-3],[3,0,3],[-3,0,3]],mat);
   for(let x=-3;x<=3;x+=1)poly([[x,0,-3],[x,0,3],[x,0,3],[x,0,-3]],null,ln);
-  for(let z=-3;z<=3;z+=2)poly([[-3,0,z],[3,0,z],[3,0,z],[-3,0,z]],null,ln);
+  for(let z=-3;z<=3;z+=2)poly([[-3,0,z],[3,0,z],[3,0,z],[-3,0,z]],null,ln)}
   // compass for orientation
   // time
   let i=stepAt(time);const A=keys[i],B=keys[Math.min(i+1,keys.length-1)];const u=B.t>A.t?Math.min(1,Math.max(0,(time-A.t)/(B.t-A.t))):0;
@@ -234,6 +345,8 @@ function Viewer(canvas,anim,opts){
    cam.tgt=[lerp(cam.tgt[0],cx,f),cam.tgt[1],lerp(cam.tgt[2],cz,f)]}
   const si=Math.min(keys.length-1,time>=total?keys.length-1:(u<1e-6&&i>0?i:i+1));if(si!==curStep){curStep=si;onStep&&onStep(si-1,keys[si].k)}
   const K=keys[si].k;
+  if(GLR){GLR.render({figs:disp,CB,foc:foc(),W,H,bg,mat,ln,prints:(anim.prints||[]).filter(f=>!(f.at!=null&&f.at>si))})}
+  else{
   // footprints
   const fps=anim.prints||[];ctx.font="600 11px Inter,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
   for(const f of fps){if(f.at!=null&&f.at>si)continue;const y=(f.yaw||0)*D,ctr=[f.x,0.002,f.z];const pts=[];for(let a=0;a<12;a++){const th=a/12*2*Math.PI;let v=[Math.cos(th)*.05,0,Math.sin(th)*.12];v=rotY(v,y);pts.push(add(ctr,v))}
@@ -246,6 +359,7 @@ function Viewer(canvas,anim,opts){
    if(!buf||buf.w!==bw||buf.h!==bh){buf={w:bw,h:bh,D:new Float32Array(bw*bh),img:new ImageData(bw,bh)};buf.Cb=buf.img.data;off=document.createElement("canvas");off.width=bw;off.height=bh;offc=off.getContext("2d")}
    buf.D.fill(Infinity);buf.Cb.fill(0);let prs=[];for(const k in disp)prs=prs.concat(prims(disp[k],k));raster(buf,prs,proj,sc2);
    offc.putImageData(buf.img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,W,H)}
+  }
   // arrows
   const figs=disp;
   for(const a of (K.arr||[])){const p0=resolve(a.p,figs.tori||figs.uke,figs,[0,0,0]);const p1=add(p0,a.v);const q0=proj(p0),q1=proj(p1);if(!q0||!q1)continue;
@@ -286,6 +400,6 @@ function Viewer(canvas,anim,opts){
   goStep(i){playing=false;time=keys[Math.min(keys.length-1,i+1)].t;snap=true;snapF=true;draw()},
   view(v){const V={front:[90,10,4.4],side:[0,10,4.4],top:[30,80,5],reset:[anim.cam?.[0]??38,anim.cam?.[1]??16,anim.cam?.[2]??4.4]}[v];if(V){cam.yaw=V[0];cam.pitch=V[1];cam.dist=V[2];draw()}},
   steps:keys.slice(1).map(k=>k.k),
-  destroy(){alive=false;cancelAnimationFrame(raf);ro.disconnect()}}}
-window.G3D={Viewer,basis,landmark};
+  destroy(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(GLR)GLR.destroy();if(glc)glc.remove()}}}
+window.G3D={Viewer,basis,landmark,makeGL};
 })();
