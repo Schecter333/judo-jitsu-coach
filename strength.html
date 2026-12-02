@@ -368,8 +368,7 @@ function buildAthlete(M,J){const f=J.f,up=va(f.up),lat=va(f.lat),P=va(f.P),C=va(
   M.tube([W,aA(W,aM(d,.045)),aA(W,aM(d,.09))],sv,sProf([[0,.032,.022],[.45,.044,.024],[1,.034,.018]]),()=>hot("fore")?BODYC.hot:BODYC.skin,10,{capEnd:true})}
  const hup=va(J.hup),hf=va(J.hf),Hc=va(J.head);let Rh=aS(lat,aM(hup,aD(lat,hup)));Rh=aN(Rh);const Fh=aN(aX(Rh,hup));const F2=aD(Fh,hf)<0?aM(Fh,-1):Fh;
  const nc=hot("neck")?BODYC.hot:BODYC.skin;M.tube([C,aLv(C,va(J.nk),.6),aA(va(J.nk),aM(hup,.05))],lat,()=>[.056,.053],()=>nc,10);
- M.ellip(Hc,Rh,F2,hup,.09,.103,.118,nc,12,16);for(const sg of[1,-1]){M.ellip(aA(Hc,aA(aM(Rh,.088*sg),aM(F2,-.008))),Rh,F2,hup,.014,.022,.03,nc,5,8);M.ellip(aA(Hc,aA(aA(aM(F2,.093),aM(Rh,.034*sg)),aM(hup,.018))),Rh,F2,hup,.011,.008,.009,BODYC.face,4,8)}
- M.ellip(aA(Hc,aA(aM(F2,.1),aM(hup,-.012))),Rh,F2,hup,.016,.022,.026,nc,5,8)}
+ M.ellip(Hc,Rh,F2,hup,.09,.103,.118,nc,12,16);}
 const bodyGeo=new T.BufferGeometry(),bodyMesh=new T.Mesh(bodyGeo,new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.04}));
 bodyMesh.castShadow=true;bodyMesh.receiveShadow=true;bodyMesh.frustumCulled=false;scene.add(bodyMesh);let bodyN=-1,bP,bNn,bC;
 Object.values(B).forEach(m=>{m.visible=false});

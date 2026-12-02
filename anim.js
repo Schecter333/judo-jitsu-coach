@@ -14,6 +14,11 @@ function basis(yaw,pitch,roll){let F=[0,0,1],U=[0,1,0],R=[-1,0,0];const p=pitch*
  let U1=add(sc(U,Math.cos(p)),sc(F,Math.sin(p))),F1=sub(sc(F,Math.cos(p)),sc(U,Math.sin(p)));
  let U2=add(sc(U1,Math.cos(r)),sc(R,Math.sin(r))),R2=sub(sc(R,Math.cos(r)),sc(U1,Math.sin(r)));
  return{F:rotY(F1,yaw*D),U:rotY(U2,yaw*D),R:rotY(R2,yaw*D)}}
+const qMul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const qAx=(v,a)=>{const h=a*D/2,s=Math.sin(h);return[v[0]*s,v[1]*s,v[2]*s,Math.cos(h)]};
+const qE=(y,p,r)=>qMul(qMul(qAx([0,1,0],y),qAx([1,0,0],p)),qAx([0,0,1],r));
+const qRot=(q,v)=>{const u=[q[0],q[1],q[2]],t=sc(cross(u,v),2);return add(add(v,sc(t,q[3])),cross(u,t))};
+const basisQ=q=>({F:qRot(q,[0,0,1]),U:qRot(q,[0,1,0]),R:qRot(q,[-1,0,0])});
 function ik(A,T,l1,l2,pole){let d=sub(T,A),dist=len(d);const mx=l1+l2-0.002;if(dist>mx)dist=mx;if(dist<0.06)dist=0.06;
  const u=nrm(d);let v=sub(pole,sc(u,dot(pole,u)));if(len(v)<1e-4)v=cross(u,[0,1,0]);if(len(v)<1e-4)v=[1,0,0];v=nrm(v);
  const ca=(l1*l1+dist*dist-l2*l2)/(2*l1*dist),sa=Math.sqrt(Math.max(0,1-ca*ca));
@@ -21,7 +26,7 @@ function ik(A,T,l1,l2,pole){let d=sub(T,A),dist=len(d);const mx=l1+l2-0.002;if(d
 const L={th:.46,sh:.45,ua:.29,fa:.27,sp:.5};
 const BASE={p:[0,.93,0],r:[0,0,0],ln:4,sd:0,tw:0,hd:0,fl:{l:[-.14,-.86,.02]},fr:{l:[.14,-.86,.02]},hl:{c:[-.24,-.5,.12]},hr:{c:[.24,-.5,.12]},kp:[0,0,1],fy:null};
 
-function torso(P){const b=basis(P.r[0],P.r[1],P.r[2]),p=P.p;
+function torso(P){const b=P.q?basisQ(P.q):basis(P.r[0],P.r[1],P.r[2]),p=P.p;
  const tw=P.tw*D,ln=P.ln*D,sd=P.sd*D;
  const R1=add(sc(b.R,Math.cos(tw)),sc(b.F,-Math.sin(tw))),F1=add(sc(b.F,Math.cos(tw)),sc(b.R,Math.sin(tw)));
  let Uc=add(sc(b.U,Math.cos(ln)),sc(F1,Math.sin(ln))),Fc=sub(sc(F1,Math.cos(ln)),sc(b.U,Math.sin(ln)));
@@ -139,7 +144,8 @@ function blend(keys,cache,i,u){const n=keys.length-1,I=[Math.max(0,i-1),i,Math.m
  for(const f in K[1].poses){const P=K.map(k=>k.poses[f]),o={};
   for(const k in P[1]){const v=P.map(x=>x[k]);
    if(v.every(x=>typeof x==="number"))o[k]=herm(v[0],v[1],v[2],v[3],T[0],T[1],T[2],T[3],u);
-   else if(k==="r"&&v.every(Boolean)){const w=[v[1].slice()];w.unshift(v[0].map((x,j)=>unwrap(v[1][j],x)));w.push(v[2].map((x,j)=>unwrap(v[1][j],x)));w.push(v[3].map((x,j)=>unwrap(w[2][j],x)));
+   else if(k==="r"&&v.every(Boolean)){const Q=v.map(r=>qE(r[0],r[1],r[2]));const al=(a,b)=>(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3])<0?b.map(x=>-x):b;
+    Q[0]=al(Q[1],Q[0]);Q[2]=al(Q[1],Q[2]);Q[3]=al(Q[2],Q[3]);let q=[0,1,2,3].map(j=>herm(Q[0][j],Q[1][j],Q[2][j],Q[3][j],T[0],T[1],T[2],T[3],u));const ql=Math.hypot(...q)||1;o.q=q.map(x=>x/ql);const w=[v[1].slice()];w.unshift(v[0].map((x,j)=>unwrap(v[1][j],x)));w.push(v[2].map((x,j)=>unwrap(v[1][j],x)));w.push(v[3].map((x,j)=>unwrap(w[2][j],x)));
     o[k]=[0,1,2].map(j=>herm(w[0][j],w[1][j],w[2][j],w[3][j],T[0],T[1],T[2],T[3],u))}
    else if((k==="p"||k==="kp"||k.startsWith("ep"))&&v.every(Boolean))o[k]=[0,1,2].map(j=>herm(v[0][j],v[1][j],v[2][j],v[3][j],T[0],T[1],T[2],T[3],u));
    else if(["fl","fr","hl","hr"].includes(k)){const s2=lerpSpec(v[1],v[2],ue);if(s2)o[k]=s2;else{const wa=cacheLm(keys,cache,I[1],f,k),wb=cacheLm(keys,cache,I[2],f,k);o[k]={w:lv(wa,wb,ue)}}}
@@ -175,10 +181,6 @@ function prims(S,who){const C=RGB[who],t=S.t,b=t.b,cf=t.c,out=[];
   cap(Wr,add(Wr,sc(nrm(sub(Wr,E)),.085)),.04,.031,RGB.skin)}
  // neck and head
  const Uh=t.Uh||cf.U;cap(t.C,t.N,.056,.05,RGB.skin);sph(t.H,.105,RGB.skin);
- sph(add(t.H,add(sc(t.Fh,-.03),sc(Uh,.03))),.1,RGB.hair,.4);
- sph(add(add(t.H,sc(cf.R,.1)),sc(t.Fh,-.01)),.024,RGB.skin);sph(add(add(t.H,sc(cf.R,-.1)),sc(t.Fh,-.01)),.024,RGB.skin);
- for(const g of[1,-1])sph(add(add(t.H,sc(t.Fh,.094)),add(sc(cf.R,.036*g),sc(Uh,.022))),.013,RGB.eye,.2);
- sph(add(add(t.H,sc(t.Fh,.102)),sc(Uh,-.012)),.02,RGB.skin);
  return out}
 const LIT=(()=>{const l=[-.45,.62,.64],m=Math.hypot(...l);return l.map(x=>x/m)})(),HV=(()=>{const h=[LIT[0],LIT[1],LIT[2]+1],m=Math.hypot(...h);return h.map(x=>x/m)})();
 function raster(buf,prs,proj,s){const{w,h,D,Cb}=buf;
@@ -259,11 +261,8 @@ function buildFig(M,S,who){const C=GLC[who],t=S.t,b=t.b,cf=t.c,sk=GLC.skin;
  // neck and head
  const Uh=t.Uh||cf.U,Fh=t.Fh;let Rh=nrm(sub(cf.R,sc(Uh,dot(cf.R,Uh))));const Fh2=nrm(cross(Uh,Rh));
  M.tube([t.C,lv(t.C,t.N,.6),add(t.N,sc(Uh,.04))],cf.R,()=>[.055,.052],()=>sk,10);
- const Hc=add(t.H,sc(Uh,.005));M.ellip(Hc,Rh,Fh2,Uh,.09,.104,.118,sk,12,16);
- M.ellip(add(Hc,add(sc(Fh2,-.03),sc(Uh,.03))),Rh,Fh2,Uh,.095,.1,.112,GLC.hair,7,16,Math.PI*.46);
- for(const sg of[1,-1]){M.ellip(add(Hc,add(sc(Rh,.088*sg),sc(Fh2,-.008))),Rh,Fh2,Uh,.014,.022,.03,sk,5,8);
-  M.ellip(add(Hc,add(add(sc(Fh2,.093),sc(Rh,.034*sg)),sc(Uh,.018))),Rh,Fh2,Uh,.012,.008,.01,GLC.eye,4,8)}
- M.ellip(add(Hc,add(sc(Fh2,.1),sc(Uh,-.012))),Rh,Fh2,Uh,.016,.022,.026,sk,5,8)}
+ const Hc=add(t.H,sc(Uh,.005));M.ellip(Hc,Rh,Fh2,Uh,.09,.102,.116,sk,12,16);
+}
 function makeGL(canvas){let gl=null;try{gl=canvas.getContext("webgl",{antialias:true,stencil:true,alpha:false})||canvas.getContext("experimental-webgl",{antialias:true,stencil:true,alpha:false})}catch(e){}
  if(!gl)return null;
  const VS=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform vec3 vCam,uR,uU,uF,vLd;uniform float uFoc,vShadow;uniform vec2 uHalf;varying vec3 vN,vC,vW;
@@ -341,7 +340,7 @@ function Viewer(canvas,anim,opts){
   let i=stepAt(time);const A=keys[i],B=keys[Math.min(i+1,keys.length-1)];const u=B.t>A.t?Math.min(1,Math.max(0,(time-A.t)/(B.t-A.t))):0;
   const poses=blend(keys,cache,i,u);prev=solveFrame(poses,prev);
   {const now=performance.now(),dt=lastDraw?Math.min(.1,(now-lastDraw)/1000):1;lastDraw=now;const a=snapF||!disp?1:1-Math.exp(-dt*16);snapF=false;disp=smoothFigs(disp,prev,a)}
-  {let cx=0,cz=0,n=0;for(const k in disp){cx+=disp[k].t.P[0];cz+=disp[k].t.P[2];n++}cx/=n;cz/=n;const f=anim.follow===false?0:(snap?1:.08);snap=false;
+  {let cx=0,cz=0,n=0;for(const k in disp){cx+=disp[k].t.P[0];cz+=disp[k].t.P[2];n++}cx/=n;cz/=n;const f=anim.follow===false?0:(snap?1:.045);snap=false;
    cam.tgt=[lerp(cam.tgt[0],cx,f),cam.tgt[1],lerp(cam.tgt[2],cz,f)]}
   const si=Math.min(keys.length-1,time>=total?keys.length-1:(u<1e-6&&i>0?i:i+1));if(si!==curStep){curStep=si;onStep&&onStep(si-1,keys[si].k)}
   const K=keys[si].k;

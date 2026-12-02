@@ -64,8 +64,13 @@ const ground=(name,extra)=>{const g=G[name];return{tori:{...g.tori},uke:{...g.uk
 /* ---------- templates ---------- */
 function startStand(){return{tori:T0(),uke:U0()}}
 const GRIP={d:.9,step:"Grip",cap:"g",lab:[{at:"tori.handL",t:"Hikite: uke's sleeve"},{at:"tori.handR",t:"Tsurite: uke's lapel"}]};
-function ne(kind,rot,off){if(!kind)return[];const g=G[kind];if(!g)return[];
- const k1=xfKey({d:1.1,step:"Into ne-waza",cap:"n",tori:g.tori,uke:g.uke,lab:g.lab},rot,off);return[k1]}
+const wrapD=d=>((d%360)+540)%360-180;
+function stepAround(from,to,uke){if(!from||!to)return null;const dy=wrapD(to.r[0]-from.yaw);if(Math.abs(dy)<100)return null;
+ const mx=(from.p[0]+to.p[0])/2,mz=(from.p[2]+to.p[2])/2,dx=to.p[0]-from.p[0],dz=to.p[2]-from.p[2];
+ const side=[-dz,dx],sl=Math.hypot(...side)||1,ox=side[0]/sl*.35,oz=side[1]/sl*.35;
+ const yaw=from.yaw+dy/2;return{d:.8,step:"Step around",cap:"n",tori:{p:[mx+ox,.9,mz+oz],r:[yaw,0,0],ln:22,sd:0,tw:0,fl:{l:[-.16,-.86,.05]},fr:{l:[.16,-.86,.08]},kp:[0,0,1],hr:{c:[.24,-.45,.25]}},uke:uke||{},lab:[{at:"tori.handL",t:"Keep the sleeve and step around"}]}}
+function ne(kind,rot,off,from){if(!kind)return[];const g=G[kind];if(!g)return[];
+ const k1=xfKey({d:1.1,step:"Into ne-waza",cap:"n",tori:g.tori,uke:g.uke,lab:g.lab},rot,off);const st=stepAround(from,k1.tori);return st?[st,k1]:[k1]}
 
 function turnIn(o){o=Object.assign({hip:.74,gap:.2,arm:"seoi",leg:null,back:false,fall:[0,-.85],peak:1.45,ne:"kesa",kz:[.15,.12,-.45]},o);
  const tHR={seoi:"uke.lapelL",ippon:"uke.shoulderR",waist:"uke.beltBack",neck:"uke.neckBack",std:"uke.lapelL",sleeves:"uke.sleeveL",belt:"uke.beltBack",wrap:{c:[.18,-.32,.32]}}[o.arm];
@@ -87,14 +92,14 @@ function turnIn(o){o=Object.assign({hip:.74,gap:.2,arm:"seoi",leg:null,back:fals
   oguruma:{tori:{p:[-.05,o.hip,.02],fr:W(.5,.36,.75)},t:"Leg across uke's upper thigh / hip",at:"tori.kneeR"},
   kneel:{tori:{p:[0,.55,.12],fl:W(-.15,.55),fr:W(.15,.55),kp:[0,-1,.3]},t:"Drop to the knees under uke",at:"tori.kneeR"}};
  const L=o.leg&&legK[o.leg];
- keys.push({d:.6,step:"Kake",cap:"p",tori:Object.assign({ln:35,tw:-25,hl:{c:[-.35,-.25,.25]}},L?L.tori:{}),uke:{p:[o.leg==="block"?.2:0.05,1.15,.2],r:[180,60,-8],...LEGS},arr:[{p:"uke.pelvis",v:[o.fall[0]*.4,.25,-.5]}],
+ keys.push({d:.8,step:"Kake",cap:"p",tori:Object.assign({ln:38,tw:-20,hl:{c:[-.35,-.25,.25]}},L?L.tori:{}),uke:{p:[o.leg==="block"?.2:0.06,1.12,.16],r:[180,68,-6],...LEGS},arr:[{p:"uke.pelvis",v:[o.fall[0]*.4,.25,-.5]}],
   lab:[L?{at:L.at,t:L.t}:{at:"tori.kneeR",t:"Straighten the legs and turn"},{at:"tori.handL",t:"Hikite pulls to your hip"}]});
- keys.push({d:.45,step:"Throw",cap:"p",tori:Object.assign({ln:58,tw:-40},o.wrapFall?{p:[0,.55,0],r:[180,45,25]}:{}),uke:{p:[.18,Math.min(o.peak,1.3),-.05],r:[180,115,-35],fl:{l:[-.09,-.85,.25]},fr:{l:[.09,-.85,.25]}}});
- keys.push({d:.4,step:"Throw",cap:"p",tori:{ln:45,tw:-30},uke:{p:[.12,.75,-.45],r:[180,195,-20]}});
- keys.push({d:.7,step:"Landing",cap:"m",tori:o.wrapFall?{p:[o.fall[0]+.25,.25,-.25],r:[180,80,30],ln:10,tw:0,fl:W(.1,.35),fr:W(-.1,.45)}:{p:[0,.92,.12],r:[180,0,0],ln:25,tw:-10,fl:W(-.16,.3),fr:W(.16,.05),kp:[0,0,1],hl:"uke.sleeveR"},
+ keys.push({d:.75,step:"Throw",cap:"p",tori:Object.assign({ln:55,tw:-35},o.wrapFall?{p:[0,.55,0],r:[180,45,25]}:{}),uke:{p:[.12,Math.min(o.peak,1.22),-.08],r:[180,128,-10],fl:{l:[-.09,-.86,.18]},fr:{l:[.09,-.86,.18]}}});
+ keys.push({d:.6,step:"Throw",cap:"p",tori:{ln:42,tw:-25},uke:{p:[.08,.72,-.48],r:[180,200,-6]}});
+ keys.push({d:.8,step:"Landing",cap:"m",tori:o.wrapFall?{p:[o.fall[0]+.25,.25,-.25],r:[180,80,30],ln:10,tw:0,fl:W(.1,.35),fr:W(-.1,.45)}:{p:[0,.92,.12],r:[180,0,0],ln:25,tw:-10,fl:W(-.16,.3),fr:W(.16,.05),kp:[0,0,1],hl:"uke.sleeveR"},
   uke:{p:[o.fall[0],.15,o.fall[1]],r:[180,265,0],fl:{l:[-.14,-.88,.12]},fr:{l:[.14,-.88,.12]},hr:{c:[.25,.2,.4]},hl:{c:[-.55,-.2,0]}},
   lab:[{at:"uke.handL",t:"Uke breakfalls (ukemi)"},{at:"tori.handL",t:"Keep the sleeve"}]});
- keys.push(...ne(o.ne,true,[o.fall[0],o.fall[1]]));
+ keys.push(...ne(o.ne,true,[o.fall[0],o.fall[1]],o.wrapFall?null:{p:[0,.92,.12],yaw:180}));
  return{start:startStand(),keys,cam:[50,14,4.6],tgt:[0,.65,0]}}
 
 function rear(o){o=Object.assign({ne:"kesa",fall:[.2,.95],roll:10},o);
@@ -103,10 +108,10 @@ function rear(o){o=Object.assign({ne:"kesa",fall:[.2,.95],roll:10},o);
    lab:[{at:"tori.handL",t:o.hikite||"Pull the sleeve down and back"},{at:o.heel||"uke.ankleR",t:"Uke's weight onto this heel"}]},
   {d:.7,step:"Tai-sabaki",cap:"s",tori:o.step,lab:[{at:o.stepAt,t:o.stepT}]},
   {d:.6,step:"Kake",cap:"p",tori:o.reach,uke:o.ukeReach||{},lab:[{at:o.legAt,t:o.legT}]},
-  {d:.5,step:"Reap",cap:"p",tori:o.reap,uke:Object.assign({p:[o.fall[0]*.5,.9,.62],r:[180,-50,o.roll]},o.ukeReap||{}),arr:[{p:"uke.pelvis",v:[o.fall[0]*.5,-.2,.5]}],lab:[{at:o.legAt,t:o.reapT||"Reap through"}]},
-  {d:.7,step:"Landing",cap:"m",tori:o.after||{p:[.1,.85,.3],r:[0,0,0],ln:25,tw:0,fl:W(.2,.2),fr:W(-.1,.45),kp:[0,0,1],hl:"uke.sleeveR"},
+  {d:.7,step:"Reap",cap:"p",tori:o.reap,uke:Object.assign({p:[o.fall[0]*.5,.9,.62],r:[180,-50,o.roll]},o.ukeReap||{}),arr:[{p:"uke.pelvis",v:[o.fall[0]*.5,-.2,.5]}],lab:[{at:o.legAt,t:o.reapT||"Reap through"}]},
+  {d:.85,step:"Landing",cap:"m",tori:o.after||{p:[.1,.85,.3],r:[0,0,0],ln:25,tw:0,fl:W(.2,.2),fr:W(-.1,.45),kp:[0,0,1],hl:"uke.sleeveR"},
    uke:{p:[o.fall[0],.15,o.fall[1]],r:[180,-90,0],fl:{l:[-.14,-.88,.1]},fr:{l:[.14,-.88,.1]},hr:{c:[.3,.2,.35]},hl:{c:[-.55,-.2,0]}},lab:[{at:"uke.handL",t:"Uke breakfalls"},{at:"tori.handL",t:"Keep the sleeve"}]}];
- keys.push(...ne(o.ne,false,[o.fall[0],o.fall[1]-.05]));
+ keys.push(...ne(o.ne,false,[o.fall[0],o.fall[1]-.05],{p:(o.after&&o.after.p)||[.1,.85,.3],yaw:(o.after&&o.after.r)?o.after.r[0]:0}));
  return{start:startStand(),keys,cam:[60,14,4.6],tgt:[0,.65,.2]}}
 /* ne() with rot=false places canonical scene (uke head -z) — uke fell backward so its head points +z: use rot */
 function rearNe(kind,fall){return ne(kind,true,[fall[0],fall[1]])}
@@ -116,11 +121,11 @@ function sweep(o){o=Object.assign({ne:"kesa",fall:[.75,-.2]},o);
   {d:.9,step:"Kuzushi",cap:"k",tori:{p:[-.05,.98,-.4],r:[-15,0,0]},uke:{p:[.12,.98,.4],r:[180,5,8],fr:o.ukeStep||W(.2,.3)},arr:[{p:"uke.chest",v:o.kz||[.4,.1,-.1]}],lab:[{at:"tori.handL",t:"Lift and steer with the hands"},{at:o.foot||"uke.footR",t:o.footT||"Catch this foot as weight arrives"}]},
   {d:.6,step:"Tai-sabaki",cap:"s",tori:o.step||{},lab:[{at:"tori.footR",t:o.stepT||"Open the angle"}]},
   {d:.6,step:"Kake",cap:"p",tori:o.hit,uke:o.ukeHit||{},lab:[{at:o.hitAt||"tori.footL",t:o.hitT}]},
-  {d:.55,step:"Throw",cap:"p",tori:{ln:-5,tw:-30},uke:{p:[o.fall[0]*.6,.85,o.fall[1]*.6+.1],r:[180,o.flip??-30,o.side??60],...LEGS},arr:[{p:"uke.pelvis",v:[.45,-.2,-.1]}]},
+  {d:.75,step:"Throw",cap:"p",tori:{ln:-5,tw:-25},uke:{p:[o.fall[0]*.55,.75,o.fall[1]*.55+.15],r:[180,(o.flip??-30)*.5,o.side??60],...LEGS},arr:[{p:"uke.pelvis",v:[.45,-.2,-.1]}]},
   {d:.7,step:"Landing",cap:"m",tori:{p:[.05,.95,-.3],r:[30,0,0],ln:20,tw:0,fl:W(.15,-.4),fr:W(-.15,-.25),kp:[0,0,1],hl:"uke.sleeveR"},
-   uke:{p:[o.fall[0],.15,o.fall[1]],r:[90,-90,0],fl:{l:[-.14,-.88,.1]},fr:{l:[.14,-.88,.1]},hr:{c:[.3,.2,.35]},hl:{c:[-.55,-.2,0]}},lab:[{at:"uke.handL",t:"Uke breakfalls"}]}];
+   uke:{p:[o.fall[0],.15,o.fall[1]],r:[270,-90,0],fl:{l:[-.14,-.88,.1]},fr:{l:[.14,-.88,.1]},hr:{c:[.3,.2,.35]},hl:{c:[-.55,-.2,0]}},lab:[{at:"uke.handL",t:"Uke breakfalls (yoko-ukemi)"}]}];
  /* uke lands with head toward -x (yaw 90 supine): canonical head -z rotated 90° — use dedicated kesa pose */
- keys.push({d:1.1,step:"Into ne-waza",cap:"n",tori:{p:[o.fall[0]-.05,.24,o.fall[1]-.33],r:[-90,0,0],ln:18,sd:28,tw:0,fr:W(o.fall[0]-.5,o.fall[1]-.3),fl:W(o.fall[0]+.3,o.fall[1]-.9),hl:"uke.sleeveR",hr:"uke.headBack",kp:[0,0,1]},uke:{hr:"tori.armpitL"},lab:G.kesa.lab});
+ keys.push({d:1.1,step:"Into ne-waza",cap:"n",tori:{p:[o.fall[0]+.2,.24,o.fall[1]-.32],r:[90,0,0],ln:18,sd:28,tw:0,fr:W(o.fall[0]+.6,o.fall[1]-.3),fl:W(o.fall[0]-.3,o.fall[1]-.88),hl:"uke.sleeveR",hr:"uke.headBack",kp:[0,0,1]},uke:{hr:"tori.armpitL"},lab:G.kesa.lab});
  return{start:startStand(),keys,cam:[40,16,4.6],tgt:[.2,.6,0]}}
 
 function sacrifice(o){o=Object.assign({ne:"tateshiho"},o);
