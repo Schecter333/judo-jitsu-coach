@@ -140,7 +140,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </div></nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
-<script src="bjj.js"></script><script src="judo.js"></script><script src="anim.js"></script><script src="motions.js"></script><script src="advanced.js"></script><script src="extra.js"></script><script src="coach.js"></script><script src="waist.js"></script>
+<script src="bjj.js"></script><script src="judo.js"></script><script src="anim.js"></script><script src="motions.js"></script><script src="advanced.js"></script><script src="extra.js"></script><script src="coach.js"></script><script src="waist.js"></script><script src="foundations.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -447,7 +447,7 @@ $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()})
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#sheet").classList.contains("open"))closeSheet()});
 
 let V3=null;
-function getAnim(t){if(t.custom)return null;const M=window.MOTIONS;if(M[t.id])return{f:M[t.id],own:true};const a=window.MOTION_ALIAS[t.id];return a&&M[a]?{f:M[a],own:false,from:a}:null}
+function getAnim(t){if(t.custom)return null;const M=window.MOTIONS,w=f=>t.disc==="bjj"&&window.paceBJJ?()=>window.paceBJJ(f()):f;if(M[t.id])return{f:w(M[t.id]),own:true};const a=window.MOTION_ALIAS[t.id];return a&&M[a]?{f:w(M[a]),own:false,from:a}:null}
 function techSheet(id){const t=techById(id);if(!t)return;const me=S.tech[id]||{},all=counts(S.sessions);
  const f=(k,l)=>t[k]?`<div><dt>${l}</dt><dd>${esc(t[k])}</dd></div>`:"";
  const A=getAnim(t);const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(t.name+(t.disc==="judo"?" judo":" bjj")+" technique");

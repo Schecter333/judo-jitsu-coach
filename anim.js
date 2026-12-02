@@ -130,8 +130,8 @@ function solveFrame(poses,prev){const figs={};
 /* ---- keyframes ---- */
 function merge(base,d){const o=Object.assign({},base);for(const k in d)o[k]=d[k];return o}
 function build(anim){let cur={tori:merge(BASE,anim.start?.tori||{}),uke:merge(BASE,anim.start?.uke||{})};if(anim.solo)delete cur.uke;
- const keys=[];let t=0;for(const k of anim.keys){t+=k.d??1.1;const n={};for(const f in cur)n[f]=merge(cur[f],k[f]||{});cur=n;keys.push({t,poses:n,k})}
- keys.unshift({t:0,poses:keys[0].poses,k:keys[0].k});return keys}
+ const keys=[];let t=0;for(const k of anim.keys){t+=k.d??1.1;const n={};for(const f in cur)n[f]=merge(cur[f],k[f]||{});cur=n;const h=k.hold||0;keys.push({t,poses:n,k,h});t+=h}
+ keys.unshift({t:0,poses:keys[0].poses,k:keys[0].k,h:0});return keys}
 const isW=s=>Array.isArray(s);
 function lerpSpec(a,b,u){if(a===b)return a;if(isW(a)&&isW(b))return lv(a,b,u);
  if(a&&b&&a.l&&b.l)return{l:lv(a.l,b.l,u)};if(a&&b&&a.c&&b.c)return{c:lv(a.c,b.c,u)};return null}
@@ -337,7 +337,7 @@ function Viewer(canvas,anim,opts){
   for(let z=-3;z<=3;z+=2)poly([[-3,0,z],[3,0,z],[3,0,z],[-3,0,z]],null,ln)}
   // compass for orientation
   // time
-  let i=stepAt(time);const A=keys[i],B=keys[Math.min(i+1,keys.length-1)];const u=B.t>A.t?Math.min(1,Math.max(0,(time-A.t)/(B.t-A.t))):0;
+  let i=stepAt(time);const A=keys[i],B=keys[Math.min(i+1,keys.length-1)];const hA=A.h||0;const u=B.t>A.t+hA?Math.min(1,Math.max(0,(time-A.t-hA)/(B.t-A.t-hA))):0;
   const poses=blend(keys,cache,i,u);prev=solveFrame(poses,prev);
   {const now=performance.now(),dt=lastDraw?Math.min(.1,(now-lastDraw)/1000):1;lastDraw=now;const a=snapF||!disp?1:1-Math.exp(-dt*16);snapF=false;disp=smoothFigs(disp,prev,a)}
   {let cx=0,cz=0,n=0;for(const k in disp){cx+=disp[k].t.P[0];cz+=disp[k].t.P[2];n++}cx/=n;cz/=n;const f=anim.follow===false?0:(snap?1:.045);snap=false;

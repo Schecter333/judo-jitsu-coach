@@ -424,5 +424,104 @@ const B={
  "closedguard":()=>staticAnim("guard"),"halfguard":()=>staticAnim("halfguard"),"butterflyguard":()=>staticAnim("butterfly"),
  "dlr":()=>staticAnim("dlr"),"mount":()=>staticAnim("tateshiho"),"sidecontrol":()=>staticAnim("yokoshiho"),"backcontrol":()=>staticAnim("back"),"kob":()=>staticAnim("knee"),
 };
+
+/* ---------- BJJ: step-by-step versions with role-correct grips ---------- */
+const swS=x=>typeof x==="string"?x.replace(/^(tori|uke)\./,m=>m==="tori."?"uke.":"tori."):(x&&x.m?{...x,m:swS(x.m)}:x);
+const sw=q=>{const o={...q};for(const k of["fl","fr","hl","hr"])if(o[k])o[k]=swS(o[k]);return o};
+const GT=()=>({...G.guard.tori}),GU=()=>({...G.guard.uke});
+const mountTop=()=>sw(G.tateshiho.tori);
+Object.assign(B,{
+ "armbar":()=>({start:{tori:GT(),uke:GU()},cam:[140,32,4],tgt:[0,.3,.3],keys:[
+  {d:.9,step:"Closed guard",lab:[{at:"tori.footL",t:"Closed guard: ankles locked"},{at:"tori.handR",t:"Collar and sleeve"}]},
+  {d:1,step:"Trap the arm",tori:{hl:"uke.cuffR",hr:"uke.elbowR"},uke:{hr:{c:[.1,-.2,.55]}},lab:[{at:"tori.handL",t:"Pin uke's wrist to your chest"},{at:"tori.handR",t:"Other hand controls the elbow"}]},
+  {d:1,step:"Foot on the hip",tori:{fr:{m:"uke.hipL"},r:[20,-90,0]},lab:[{at:"tori.footR",t:"Open the guard, foot on the hip"}]},
+  {d:1,step:"Cut the angle",tori:{r:[55,-90,0],p:[.1,.16,.02]},lab:[{at:"tori.pelvis",t:"Swing your hips out: body at an angle to uke"}]},
+  {d:1,step:"Leg over the head",tori:{fl:{m:"uke.neckL",o:[0,.1,0]},fr:{m:"uke.chest",o:[0,.05,0]},hl:"uke.cuffR",hr:"uke.cuffR"},lab:[{at:"tori.footL",t:"Leg swings over the head"},{at:"tori.kneeL",t:"Knees pinch together"}]},
+  {d:1.1,step:"Finish",cap:"p",tori:{r:[60,-90,0],p:[.1,.22,.02]},uke:{r:[180,28,0],ln:20},lab:[{at:"uke.handR",t:"Thumb up, arm straight"},{at:"tori.pelvis",t:"Lift the hips slowly"}]}]}),
+ "triangle":()=>({start:{tori:GT(),uke:GU()},cam:[60,25,4],tgt:[0,.3,.3],keys:[
+  {d:.9,step:"Closed guard",lab:G.guard.lab.slice(0,2)},
+  {d:1,step:"Break posture",tori:{hl:"uke.headBack",hr:"uke.sleeveR",ln:0},uke:{ln:28,r:[180,30,0]},lab:[{at:"tori.handL",t:"Pull the head down"},{at:"tori.kneeR",t:"Knees pull uke in"}]},
+  {d:1,step:"One arm in",uke:{hl:{c:[-.15,-.3,.4]}},tori:{fr:{m:"uke.hipL"}},lab:[{at:"uke.handL",t:"Push one arm to the mat, the other stays in"}]},
+  {d:1,step:"Leg over the shoulder",tori:{fl:{m:"uke.neckR",o:[-.02,.08,.05]},r:[15,-90,0]},lab:[{at:"tori.footL",t:"Shoot the leg high over the shoulder"}]},
+  {d:1,step:"Lock",tori:G.triangle.tori,uke:G.triangle.uke,lab:[{at:"tori.footR",t:"Figure-four: shin behind the neck, foot behind your knee"}]},
+  {d:1.1,step:"Finish",cap:"p",tori:{r:[25,-90,0]},uke:{ln:32},lab:[{at:"tori.kneeL",t:"Cut the angle, pull the head, squeeze"}]}]}),
+ "kimura":()=>({start:{tori:GT(),uke:GU()},cam:[60,25,4],tgt:[0,.3,.3],keys:[
+  {d:.9,step:"Closed guard",lab:G.guard.lab.slice(0,2)},
+  {d:1,step:"Uke posts a hand",uke:{hr:W(.28,.12,.02)},tori:{hl:"uke.cuffR"},lab:[{at:"uke.handR",t:"Uke puts a hand on the mat"},{at:"tori.handL",t:"Grab that wrist"}]},
+  {d:1,step:"Sit up",tori:{fl:W(.3,.6),fr:W(-.3,.7),p:[0,.25,0],r:[-25,-40,0],hr:"uke.shoulderR"},lab:[{at:"tori.pelvis",t:"Open the guard and sit up"}]},
+  {d:1,step:"Figure-four",tori:{hr:"uke.cuffR"},lab:[{at:"tori.handR",t:"Arm over the shoulder, grab your own wrist"}]},
+  {d:1,step:"Fall back",tori:{p:[0,.16,0],r:[40,-75,0]},uke:{hr:{c:[.25,-.4,0]}},lab:[{at:"tori.footL",t:"Fall back, close the guard on the other side"}]},
+  {d:1.1,step:"Finish",cap:"p",uke:{hr:{c:[.25,-.5,-.1]}},lab:[{at:"tori.handR",t:"Rotate the hand towards uke's head"}]}]}),
+ "scissor":()=>({start:{tori:GT(),uke:GU()},cam:[60,25,4.2],tgt:[-.2,.3,.2],keys:[
+  {d:.9,step:"Grips",tori:{hl:"uke.sleeveR",hr:"uke.collarL"},lab:[{at:"tori.handR",t:"Collar and sleeve"}]},
+  {d:1,step:"Hips out",tori:{p:[.12,.16,0],r:[-35,-90,0],fl:W(.3,.75),fr:W(.1,.85)},lab:[{at:"tori.pelvis",t:"Open the guard, shrimp hips out to one side"}]},
+  {d:1,step:"Shin across",tori:{r:[-50,-90,0],fr:{m:"uke.belly",o:[-.05,0,0]},fl:W(.35,.7)},lab:[{at:"tori.shinR",t:"Shin across the belly"},{at:"tori.footL",t:"Bottom leg flat on the mat"}]},
+  {d:1,step:"Pull and chop",tori:{fl:W(-.25,.8,.12)},uke:{p:[-.22,.5,.45],r:[180,18,-30]},lab:[{at:"tori.handR",t:"Pull uke over your shin"},{at:"tori.footL",t:"Chop the knees with the bottom leg"}]},
+  {d:1.1,step:"Uke rolls",uke:xf(SUP(),false,[-.62,.12]),tori:{p:[-.12,.2,.08],r:[-80,-45,0],fl:W(-.3,.45),fr:W(-.45,.6),hl:"uke.sleeveR",hr:"uke.collarL"},lab:[{at:"uke.pelvis",t:"Uke falls onto their back"}]},
+  {d:1.1,step:"Mount",cap:"n",tori:xf(G.tateshiho.tori,false,[-.62,.12]),lab:[{at:"tori.pelvis",t:"Follow the roll and sit up in mount"}]}]}),
+ "hipbump":()=>({start:{tori:GT(),uke:GU()},cam:[60,25,4.2],tgt:[-.2,.3,.2],keys:[
+  {d:.9,step:"Closed guard",lab:G.guard.lab.slice(0,1)},
+  {d:1,step:"Sit up",tori:{p:[0,.25,0],r:[-30,-35,0],hl:W(.25,-.35),fl:W(.3,.6),fr:W(-.3,.7),hr:"uke.shoulderR"},lab:[{at:"tori.handL",t:"Open the guard, post a hand behind you"},{at:"tori.handR",t:"Reach over the shoulder"}]},
+  {d:1,step:"Hip up",tori:{p:[-.05,.4,.15],r:[-30,-15,0]},uke:{p:[-.05,.6,.48],r:[180,5,-15]},lab:[{at:"tori.hipR",t:"Drive the hip up into uke's chest"}]},
+  {d:1.1,step:"Bump over",uke:{p:[-.35,.42,.45],r:[180,0,-55]},tori:{p:[-.12,.42,.25],r:[-60,10,0]},lab:[{at:"uke.pelvis",t:"Uke tips over to the side"}]},
+  {d:1.1,step:"Uke lands",uke:xf(SUP(),false,[-.62,.12]),tori:{p:[-.3,.45,.2],r:[-80,30,0],fl:W(-.1,.35),fr:W(-.2,.65),hl:"uke.shoulderL",hr:"uke.shoulderR"},lab:[{at:"tori.kneeR",t:"Come up on your knees with them"}]},
+  {d:1.1,step:"Mount",cap:"n",tori:xf(G.tateshiho.tori,false,[-.62,.12]),lab:[{at:"tori.pelvis",t:"Settle in mount"}]}]}),
+ "upa":()=>({start:{tori:SUP({hl:"uke.sleeveR",hr:"uke.cuffR"}),uke:mountTop()},cam:[50,25,4.2],tgt:[.2,.3,0],keys:[
+  {d:.9,step:"Mounted",lab:[{at:"uke.pelvis",t:"Uke mounted on you"}]},
+  {d:1,step:"Trap the arm",tori:{hl:"uke.sleeveR",hr:"uke.cuffR"},uke:{hr:{c:[.15,-.2,.45]}},lab:[{at:"tori.handL",t:"Trap one arm tight to your chest"}]},
+  {d:1,step:"Trap the foot",tori:{fr:{m:"uke.ankleR",o:[-.1,0,0]}},lab:[{at:"tori.footR",t:"Your foot outside uke's foot, same side"}]},
+  {d:1.1,step:"Bridge",tori:{p:[0,.38,0],r:[0,-80,15]},uke:{p:[0,.62,-.18],r:[180,40,-10],hl:W(-.2,-.7,.05)},lab:[{at:"tori.pelvis",t:"Bridge high: uke falls forward onto the hand"}]},
+  {d:1.1,step:"Roll",tori:{p:[.2,.3,0],r:[0,-60,55]},uke:{p:[.38,.4,-.1],r:[180,15,-60]},lab:[{at:"tori.shoulderR",t:"Turn over your shoulder to the trapped side"}]},
+  {d:1.2,step:"Top in guard",cap:"n",uke:xf(sw(G.guard.tori),false,[.55,0]),tori:xf(sw(G.guard.uke),false,[.55,0]),lab:[{at:"tori.pelvis",t:"Land on top, in uke's guard; posture up"}]}]}),
+ "elbowknee":()=>({start:{tori:SUP(),uke:mountTop()},cam:[50,25,4.2],tgt:[0,.3,.1],keys:[
+  {d:.9,step:"Mounted",lab:[{at:"uke.pelvis",t:"Uke mounted on you"}]},
+  {d:1,step:"Frame",tori:{hl:"uke.hipL",hr:"uke.hipR"},lab:[{at:"tori.handL",t:"Hands or elbows frame on the hips"}]},
+  {d:1,step:"Bridge",tori:{p:[0,.3,0],r:[0,-82,0]},uke:{p:[0,.5,-.18]},lab:[{at:"tori.pelvis",t:"Small bridge to lift uke's weight"}]},
+  {d:1.1,step:"Shrimp",tori:{p:[.25,.15,.1],r:[40,-90,0],fl:W(.2,.6,.3)},lab:[{at:"tori.pelvis",t:"Turn on your side, shrimp the hips out"}]},
+  {d:1,step:"Knee in",tori:{fl:{m:"uke.kneeL"},fr:{m:"uke.ankleR"}},lab:[{at:"tori.kneeL",t:"Elbow and knee meet: slide the knee inside"}]},
+  {d:1.2,step:"Recover guard",cap:"n",tori:{...GT(),fl:{m:"uke.beltBack",o:[.13,.02,.02]},fr:{m:"uke.beltBack",o:[-.13,.02,.02]}},uke:GU(),lab:[{at:"tori.footL",t:"Shrimp the other way, close your guard"}]}]}),
+ "toreando":()=>({start:{tori:xf(sw(G.standOverGuard.uke),true,[0,0]),uke:xf(sw(G.standOverGuard.tori),true,[0,0])},cam:[50,25,4.6],tgt:[0,.4,0],keys:[
+  {d:.9,step:"Standing",lab:[{at:"uke.footL",t:"Uke's feet on your hips"}]},
+  {d:1,step:"Grip the knees",tori:{ln:28,p:[0,.85,-.6],hl:"uke.kneeR",hr:"uke.kneeL"},lab:[{at:"tori.handL",t:"Grip the pants at both knees"},{at:"tori.pelvis",t:"Hips back, out of reach"}]},
+  {d:1.1,step:"Push the legs aside",uke:{fl:W(-.45,-.3,.12),fr:W(-.5,-.1,.12)},tori:{p:[-.05,.82,-.55]},lab:[{at:"uke.kneeL",t:"Push the knees down and to one side"}]},
+  {d:1.1,step:"Step around",tori:{p:[.4,.85,-.25],r:[305,15,0],fl:W(.5,-.45),fr:W(.2,-.55),ln:25},lab:[{at:"tori.footR",t:"Step around the other side, legs still pinned"}]},
+  {d:1.1,step:"Drop the hips",tori:{p:[.55,.6,.05],r:[270,30,0],fl:W(.95,.3),fr:W(.95,-.2),kp:[0,-.6,1],hl:"uke.beltL",hr:"uke.kneeL"},lab:[{at:"tori.kneeL",t:"Knees down beside uke's hip"}]},
+  {d:1.2,step:"Side control",tori:xf(G.yokoshiho.tori,true,[0,0]),uke:xf(G.yokoshiho.uke,true,[0,0]),lab:[{at:"tori.chest",t:"Chest to chest: side control"}]}]}),
+ "kneeslice":()=>({start:{tori:sw(G.halfguard.uke),uke:sw(G.halfguard.tori)},cam:[50,25,4.2],tgt:[0,.3,.2],keys:[
+  {d:.9,step:"Half guard top",lab:[{at:"tori.footR",t:"Your leg trapped in uke's half guard"}]},
+  {d:1,step:"Pin",tori:{hl:"uke.headBack",hr:"uke.waistL"},lab:[{at:"tori.handL",t:"Crossface"},{at:"tori.handR",t:"Underhook or grip the far hip"}]},
+  {d:1,step:"Free the knee",tori:{fr:W(.0,.3,.12),p:[.05,.58,.35]},lab:[{at:"tori.kneeR",t:"Pull your knee free, point it across"}]},
+  {d:1.1,step:"Slice",tori:{fr:W(-.35,.25,.1),p:[-.05,.55,.3],r:[150,40,0]},lab:[{at:"tori.kneeR",t:"Knee slices across uke's thigh"}]},
+  {d:1.1,step:"Hips down",tori:{p:[-.3,.45,.1],r:[115,55,0],fr:W(-.6,.15,.08),fl:W(-.7,.6)},lab:[{at:"tori.pelvis",t:"Hips drop to the mat beside uke"}]},
+  {d:1.2,step:"Side control",tori:xf(G.yokoshiho.tori,false,[0,0]),uke:xf(G.yokoshiho.uke,false,[0,0]),lab:[{at:"tori.chest",t:"Chest heavy: side control"}]}]}),
+ "doubleleg":()=>({start:startStand(),cam:[60,14,4.6],tgt:[0,.6,0],keys:[
+  {d:.9,step:"Stance",tori:{hl:{c:[-.25,-.35,.3]},hr:{c:[.25,-.35,.3]}},uke:{hl:{c:[-.25,-.35,.3]},hr:{c:[.25,-.35,.3]}},lab:[{at:"tori.pelvis",t:"Square stance, hands ready"}]},
+  {d:1,step:"Level change",tori:{p:[0,.72,-.45],ln:20,kp:[0,-.4,1]},lab:[{at:"tori.pelvis",t:"Drop the hips, back straight"}]},
+  {d:1.1,step:"Penetrate",tori:{p:[0,.6,.0],r:[0,25,0],ln:30,fl:W(.2,-.45),fr:W(-.1,.25),kp:[0,-.6,1],hl:"uke.kneeL",hr:"uke.kneeR"},lab:[{at:"tori.kneeR",t:"Step deep between their feet"},{at:"tori.head",t:"Head outside, on their chest"}]},
+  {d:1.1,step:"Drive",tori:{p:[0,.7,.3],r:[0,30,0],fl:W(.25,.1)},uke:{p:[0,.85,.75],r:[180,-30,0],fl:{l:[-.12,-.88,.1]},fr:{l:[.12,-.88,.1]}},lab:[{at:"tori.footL",t:"Back foot steps up, drive forward"}]},
+  {d:1.1,step:"Turn the corner",uke:{p:[.1,.4,1.0],r:[180,-65,0]},tori:{p:[.05,.55,.55],r:[0,45,0],fl:W(.3,.25),fr:W(-.1,.5)},lab:[{at:"tori.head",t:"Turn the corner, lift and drop"}]},
+  {d:1.2,step:"Land in side control",tori:xf(G.yokoshiho.tori,true,[0,1.0]),uke:xf(SUP(),true,[0,1.0]),lab:[{at:"tori.chest",t:"Land chest to chest"}]}]}),
+ "sideguard":()=>({start:{tori:SUP(),uke:sw(G.yokoshiho.tori)},cam:[50,25,4],tgt:[-.2,.3,0],keys:[
+  {d:.9,step:"Under side control",lab:[{at:"uke.chest",t:"Uke in side control on you"}]},
+  {d:1,step:"Frames",tori:{hl:"uke.neck",hr:"uke.hipR"},lab:[{at:"tori.handL",t:"Forearm frame on the neck"},{at:"tori.handR",t:"Hand on the hip"}]},
+  {d:1,step:"Bridge",tori:{p:[0,.3,0],r:[0,-80,-12]},lab:[{at:"tori.pelvis",t:"Bridge into uke to make space"}]},
+  {d:1.1,step:"Shrimp",tori:{p:[.3,.15,0],r:[-30,-90,0]},lab:[{at:"tori.pelvis",t:"Shrimp the hips away"}]},
+  {d:1.1,step:"Recover",cap:"n",tori:{fr:{m:"uke.belly"},kp:[0,1,0]},lab:[{at:"tori.kneeR",t:"Pummel the knee into the gap"}]}]}),
+ "kesaesc":()=>({start:{tori:SUP({hr:"uke.armpitL"}),uke:sw(G.kesa.tori)},cam:[50,25,4],tgt:[-.2,.3,0],keys:[
+  {d:.9,step:"Held in kesa",lab:[{at:"uke.chest",t:"Uke holds you in kesa-gatame"}]},
+  {d:1,step:"Free the arm",tori:{hr:{c:[.2,-.3,.4]}},lab:[{at:"tori.handR",t:"Free the trapped arm first"}]},
+  {d:1,step:"Bridge",tori:{p:[0,.35,0]},lab:[{at:"tori.pelvis",t:"Bridge into uke"}]},
+  {d:1.1,step:"Hip escape",tori:{p:[.3,.15,.1],r:[30,-90,0],fl:W(.1,.6,.3)},lab:[{at:"tori.kneeL",t:"Then shrimp away and recover guard"}]}]}),
+ "backescape":()=>({start:{tori:sw(G.back.uke),uke:sw(G.back.tori)},cam:[50,25,4],tgt:[0,.3,0],keys:[
+  {d:.9,step:"Back taken",lab:[{at:"uke.handR",t:"Uke has your back"}]},
+  {d:1,step:"Hand fight",tori:{hl:"uke.elbowR",hr:"uke.handR"},lab:[{at:"tori.handL",t:"Two hands on the choking arm"}]},
+  {d:1.1,step:"Slide down",tori:{p:[-.25,.15,.05],r:[180,-80,0]},lab:[{at:"tori.shoulderL",t:"Slide your shoulders to the mat on the choking-arm side"}]},
+  {d:1.1,step:"Turn in",tori:{r:[180,-60,-80]},lab:[{at:"tori.chest",t:"Turn in, chest to chest"}]}]}),
+ "hitchhiker":()=>({start:{tori:sw(G.juji.uke),uke:sw(G.juji.tori)},cam:[50,30,4],tgt:[-.2,.2,-.2],keys:[
+  {d:.9,step:"Arm attacked",lab:[{at:"tori.handR",t:"Uke attacks your arm"}]},
+  {d:1,step:"Thumb down",lab:[{at:"tori.handR",t:"Turn your thumb towards the mat"}]},
+  {d:1.1,step:"Rotate",tori:{r:[-70,-80,30],p:[.1,.2,.2]},lab:[{at:"tori.pelvis",t:"Rotate towards uke's feet"}]},
+  {d:1.1,step:"Up on top",tori:{p:[.2,.55,.4],r:[-90,40,0],fl:W(.2,.9),fr:W(.4,.85),kp:[0,-1,.5]},lab:[{at:"tori.head",t:"Come up on top"}]}]}),
+});
 window.MOTIONS=Object.assign({},J,B);
 })();

@@ -1,6 +1,6 @@
 /* Judo-Jitsu Coach offline cache. Bump VERSION when you upload new files. */
-const VERSION="jjc-v3";
-const CORE=["./", "index.html", "strength.html", "bjj.js", "judo.js", "anim.js", "motions.js", "advanced.js", "extra.js", "coach.js", "waist.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"];
+const VERSION="jjc-v4";
+const CORE=["./", "index.html", "strength.html", "bjj.js", "judo.js", "anim.js", "motions.js", "advanced.js", "extra.js", "coach.js", "waist.js", "foundations.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;
