@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Judo-Jitsu Coach</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f56d6"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a training partner's notebook — direct, encouraging, gym-floor plain.
+   IDEA: the tatami: blue mat field with a red competition border, belt colours as status.
+   PICTURE: the working app itself — week ring, session cards, technique cards.
+   COLOUR and TYPE: mat blue dominant, white gi support, red border accent; Barlow Condensed (scoreboard lettering) + Inter.
+   LAYOUT: phone-first single column under a full-width blue header, bottom tab bar, sheets slide up. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f9,#0d1117);--card:light-dark(#fff,#161c26);--ink:light-dark(#121722,#eef1f6);--mute:light-dark(#5a6476,#97a2b5);
+--line:light-dark(#e1e6ee,#252e3c);--mat:light-dark(#1f56d6,#3d6ff0);--matd:light-dark(#163f9e,#2a52b8);--red:#e2362c;--soft:light-dark(#e8efff,#1b2740);--ok:light-dark(#127a4a,#3fc282)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;letter-spacing:.01em;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{background:var(--mat);color:#fff;border-bottom:6px solid var(--red);padding:14px max(4vw,16px) 18px}
+.top .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top h1{font-size:30px;line-height:1.05;flex:1}
+.top small{display:block;font:500 13px Inter,sans-serif;opacity:.85}
+.logo{width:40px;height:40px;flex:none}
+main{max-width:640px;margin:0 auto;padding:16px max(4vw,14px) calc(96px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:24px;margin-bottom:8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.mute{color:var(--mute);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.tile .num{font-size:32px;line-height:1}.tile span{display:block;font-size:13px;color:var(--mute)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--mat);border-color:var(--mat);color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500;white-space:nowrap}
+.chip.on{background:var(--mat);border-color:var(--mat);color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:10px}
+.seg button{min-height:40px;border:0;border-radius:9px;background:none;font-weight:600}
+.seg button.on{background:var(--mat);color:#fff}
+input[type=text],input[type=search],input[type=date],input[type=number],select,textarea{width:100%;min-height:44px;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+textarea{min-height:90px;resize:vertical}
+label.f{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.list{display:grid;gap:8px}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:60px}
+.item b{display:block;font-weight:600}.item .mute{font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid var(--line)}
+.dot.learning{background:#f5b400;border-color:#f5b400}.dot.drilling{background:var(--mat);border-color:var(--mat)}.dot.confident{background:var(--ok);border-color:var(--ok)}
+.fab{position:fixed;right:max(18px,calc(50% - 300px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:12px;color:var(--mute);text-decoration:none;font-weight:500}
+nav.tabs a.on{color:var(--mat)}nav.tabs svg{width:24px;height:24px}
+.sheet{position:fixed;inset:0;background:rgba(5,10,20,.5);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.open{display:flex}
+.panel{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px max(4vw,16px) calc(24px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.panel{animation:none}}
+.panel h2{font-size:28px;line-height:1.05}
+.ph{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:22px;flex:none}
+.kv{display:grid;gap:10px;margin:14px 0}
+.kv div{background:var(--soft);border-radius:12px;padding:10px 12px}
+.kv dt{font-size:12px;font-weight:600;color:var(--mat);text-transform:none;margin-bottom:2px}.kv dd{margin:0}
+ul.pts{margin:6px 0 0;padding-left:20px}ul.pts li{margin:4px 0}
+.warn{background:light-dark(#fff1f0,#3a1714);border-left:4px solid var(--red);padding:10px 12px;border-radius:8px;font-size:14px;margin:10px 0}
+.bars{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:10px}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.bars .b i{display:block;width:100%;background:var(--mat);border-radius:5px 5px 0 0;min-height:2px}
+.bars .b.now i{background:var(--red)}
+.bars .b em{font-style:normal;font-size:11px;color:var(--mute);margin-top:4px}
+.hbar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hbar .t{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.hbar .t i{display:block;height:100%;background:var(--mat)}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+.heat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.heat i{aspect-ratio:1;border-radius:4px;background:var(--soft)}
+.heat i.l1{background:light-dark(#9db7f5,#2a4a99)}.heat i.l2{background:var(--mat)}.heat i.l3{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.int{display:flex;gap:6px}.int button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.int button.on{background:var(--mat);color:#fff;border-color:var(--mat)}
+.pick{max-height:220px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pick .chip{min-height:36px}
+.cnt{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.cnt span{flex:1}.cnt button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.belt{height:22px;border-radius:5px;position:relative;border:1px solid rgba(0,0,0,.2)}
+.belt .bar{position:absolute;right:14%;top:0;bottom:0;width:22%;background:#111;display:flex;gap:3px;justify-content:center;align-items:stretch;padding:0 3px}
+.belt .bar i{width:4px;background:#fff}
+.belt.black .bar{background:var(--red)}
+.ring{width:120px;height:120px;flex:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:20;font-size:14px;max-width:92vw}
+.toast.show{display:flex}.toast button{background:none;border:0;color:var(--red);font-weight:700;min-height:36px}
+.empty{text-align:center;padding:26px 16px}
+.empty svg{width:110px;height:80px}
+.sec{font-size:13px;font-weight:600;color:var(--mute);margin:18px 0 8px}
+.stage3d{position:relative;height:clamp(280px,46vh,400px);border-radius:14px;overflow:hidden;margin:8px 0;border:1px solid var(--line);--c3bg:#eef2fa;--c3mat:#d9e3f5;--c3line:#b3c3e2;--c3ink:#121722}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .stage3d{--c3bg:#111826;--c3mat:#1b2840;--c3line:#2c3d5e;--c3ink:#e6ebf3}}
+:root[data-theme=dark] .stage3d{--c3bg:#111826;--c3mat:#1b2840;--c3line:#2c3d5e;--c3ink:#e6ebf3}
+.stage3d canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ctl button{min-height:42px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.ctl button.on{background:var(--mat);color:#fff;border-color:var(--mat)}
+.cap{background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:15px;min-height:64px}
+.cap b{display:block;color:var(--mat);font-size:13px;margin-bottom:2px}
+.lv{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex:none}
+.lv.l1{background:light-dark(#e6f5ec,#123222);color:light-dark(#127a4a,#5fd39a)}.lv.l2{background:light-dark(#e6eeff,#16244a);color:light-dark(#1f56d6,#82a6ff)}
+.lv.l3{background:light-dark(#f1e8fb,#2b1a45);color:light-dark(#6c2fb8,#c19bf5)}.lv.l4{background:light-dark(#f5ebe3,#3a2617);color:light-dark(#7b4a2a,#e0a77d)}.lv.l5{background:light-dark(#191c22,#000);color:#fff;border:2px solid var(--red)}
+.prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+.stars{display:flex;gap:2px}.stars button{font-size:28px;line-height:1;background:none;border:0;min-width:44px;min-height:44px;color:var(--line)}.stars button.on{color:#f5b400}
+.qopt.ok{border-color:var(--ok);background:light-dark(#e6f5ec,#123222)}.qopt.bad{border-color:var(--red);background:light-dark(#fff1f0,#3a1714)}
+.hbtn{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.55);color:#fff;display:grid;place-items:center;flex:none}.hbtn svg{width:22px;height:22px}
+a.item{color:inherit;text-decoration:none}
+.today{border-left:6px solid var(--red)}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:linear-gradient(var(--card),var(--card)) padding-box;border-radius:14px;padding:12px;border:1px solid var(--line);margin-bottom:14px}
+.shelfyr{grid-column:1/-1;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;border-bottom:4px solid light-dark(#c9a46b,#6b5333);padding-bottom:2px}
+.medal{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:none;border:0;padding:6px 2px;border-radius:10px;min-height:44px}
+.medal b{font-size:13px;line-height:1.2}.medal span{font-size:12px;color:var(--mute);line-height:1.2}
+nav.tabs a{font-size:11px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:400px){.tile .num{font-size:26px}.top h1{font-size:24px;white-space:nowrap}}
+</style></head><body>
+<header class="top"><div class="in">
+<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="15" width="36" height="9" rx="2" fill="#fff"/><rect x="15" y="11" width="10" height="17" rx="2" fill="#fff" stroke="#1f56d6" stroke-width="1.5"/><path d="M17 28l-4 10h5l2-7zM23 28l4 10h-5l-2-7z" fill="#fff"/><rect x="28" y="15" width="6" height="9" fill="#e2362c"/></svg>
+<div class="grow"><h1 id="title">Judo-Jitsu Coach</h1><small id="sync">Loading…</small></div><a class="hbtn" href="#profile" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
+</div></header>
+<main id="main"></main>
+<button class="fab" id="fab" aria-label="Log a session" data-act="new">+</button>
+<nav class="tabs"><div class="in">
+<a href="#home" data-r="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+<a href="#log" data-r="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg>Log</a>
+<a href="#learn" data-r="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/></svg>Learn</a>
+<a href="#awards" data-r="awards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h8l-2 6h-4zM12 9a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/><path d="M12 13v4"/></svg>Awards</a><a href="#stats" data-r="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</a>
+<a href="#strength" data-r="strength"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Strength</a>
+</div></nav>
+<div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+<script src="bjj.js"></script><script src="judo.js"></script><script src="anim.js"></script><script src="motions.js"></script><script src="advanced.js"></script><script src="extra.js"></script><script src="coach.js"></script><script src="waist.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmtD=s=>{const d=parse(s);return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()]};
+const hrs=m=>{const h=m/60;return h>=10?Math.round(h)+"":h.toFixed(1).replace(/\.0$/,"")};
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+
+const CATS=[...BJJ_CATS.map(c=>({...c,d:"bjj"})),...JUDO_CATS.map(c=>({...c,d:"judo"}))];
+const catName=k=>(CATS.find(c=>c.k===k)||{n:"Custom"}).n;
+const BUILT=[...BJJ.map(t=>({...t,disc:"bjj"})),...JUDO.map(t=>({...t,disc:"judo"}))];
+const TYPES=["Gi","No-gi","Judo","Randori","Open mat","Drilling","Competition","Private","Strength"];
+const BELTS=[["white","White","#f4f4f4"],["blue","Blue","#1f56d6"],["purple","Purple","#7a3fc2"],["brown","Brown","#7b4a2a"],["black","Black","#141414"]];
+const STATUS=[["none","Not started"],["learning","Learning"],["drilling","Drilling"],["confident","Confident"]];
+const GROUPS=[["Subs",["sub","shime","kan"]],["Throws",["te","koshi","ashi","ma","yoko","td"]],["Sweeps",["sweep"]],["Passes",["pass"]],["Escapes",["escape"]],["Pins",["pos","osae"]]];
+const KEY="matjournal.v1";
+
+const blank=()=>({v:1,updatedAt:0,profile:{name:"",belt:"white",stripes:0,gym:"",start:"",goal:3,dan:"",weight:""},sessions:[],tech:{},custom:[],ranks:{bjj:[],judo:[]},medals:[]});
+function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(blank(),JSON.parse(r))}catch(e){}return blank()}
+let S=load();
+const allTech=()=>[...BUILT,...S.custom.map(t=>({...t,disc:t.disc||"bjj",custom:true}))];
+const techById=id=>allTech().find(t=>t.id===id);
+const tname=id=>{const t=techById(id);return t?t.name:"Removed technique"};
+const st=id=>(S.tech[id]||{}).s||"none";
+
+/* ---------- storage + sync ---------- */
+let ref=null,writing=false,dirty=false,wt=null;
+function setSync(t){$("#sync").textContent=t}
+function persist(){S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(ref){dirty=true;clearTimeout(wt);wt=setTimeout(flush,900)}}
+async function flush(){if(!ref||writing||!dirty)return;writing=true;dirty=false;
+ try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){const c=e&&e.code;
+  if(c==="quota_exceeded")toast("Cloud storage is full: copy a backup from Profile");
+  else if(c==="invalid_argument"||c==="revoked"||c==="not_granted"){ref=null;setSync("Saved on this device")}
+  else{dirty=true;setTimeout(flush,2500+Math.random()*1500)}}
+ writing=false;if(dirty&&ref)flush()}
+function save(){persist();render()}
+(async()=>{
+ try{
+  if(!window.claude||!claude.use){setSync("Saved on this device");return}
+  const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+  const id=db&&user?await user.id():null;
+  if(!id){setSync("Saved on this device");return}
+  ref=db.doc("data/users/"+id+"/journal");
+  let checked=false;
+  const to=setTimeout(()=>setSync("Can't reach sync yet: saved on this device"),10000);
+  ref.onSnapshot(snap=>{
+   const d=snap.exists?snap.data():null;
+   if(d&&(d.updatedAt||0)>(S.updatedAt||0)){S=Object.assign(blank(),JSON.parse(JSON.stringify(d)));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+   if(!snap.metadata.fromCache){clearTimeout(to);setSync("Synced to your account");
+    if(!checked){checked=true;if(S.updatedAt&&(!d||(d.updatedAt||0)<S.updatedAt)){dirty=true;setTimeout(flush,0)}}}
+  },()=>{clearTimeout(to);ref=null;setSync("Saved on this device")});
+ }catch(e){setSync("Saved on this device")}
+})();
+
+/* ---------- toast with undo ---------- */
+let undoFn=null,tt=null;
+function toast(msg,undo){$("#tmsg").textContent=msg;undoFn=undo||null;$("#tundo").style.display=undo?"":"none";$("#toast").classList.add("show");clearTimeout(tt);tt=setTimeout(()=>$("#toast").classList.remove("show"),5000)}
+$("#tundo").onclick=()=>{if(undoFn){undoFn();undoFn=null}$("#toast").classList.remove("show")};
+
+/* ---------- derived data ---------- */
+const sorted=()=>[...S.sessions].sort((a,b)=>b.date.localeCompare(a.date)||(b.t||0)-(a.t||0));
+function inRange(from){const f=iso(from);return S.sessions.filter(s=>s.date>=f)}
+function weekStreak(){const has=new Set(S.sessions.map(s=>iso(monday(parse(s.date)))));let w=monday(new Date());if(!has.has(iso(w)))w=addDays(w,-7);let n=0;while(has.has(iso(w))){n++;w=addDays(w,-7)}return n}
+function counts(list){const drilled={},landed={},caught={};for(const s of list){for(const id of s.techs||[])drilled[id]=(drilled[id]||0)+1;for(const[k,v]of Object.entries(s.landed||{}))landed[k]=(landed[k]||0)+v;for(const[k,v]of Object.entries(s.caught||{}))caught[k]=(caught[k]||0)+v}return{drilled,landed,caught}}
+
+/* ---------- views ---------- */
+const UI={awd:"judo",lib:"judo",cat:"all",q:"",range:12,learn:"path",lv:0};
+function beltHTML(b,str){const B=BELTS.find(x=>x[0]===b)||BELTS[0];return `<div class="belt ${B[0]}" style="background:${B[2]}"><div class="bar">${Array.from({length:Math.min(4,+str||0)},()=>"<i></i>").join("")}</div></div>`}
+
+function home(){
+ const today=new Date(),wk=S.sessions.filter(s=>parse(s.date)>=monday(today)).length,goal=Math.max(1,+S.profile.goal||3);
+ const mon=new Date(today.getFullYear(),today.getMonth(),1),ms=inRange(mon),mins=ms.reduce((a,s)=>a+(+s.mins||0),0);
+ const pct=Math.min(1,wk/goal),C=2*Math.PI*50;
+ const last=sorted()[0];
+ const focus=allTech().filter(t=>["learning","drilling"].includes(st(t.id))).slice(0,6);
+ const hi=S.profile.name?"Welcome back, "+esc(S.profile.name)+".":"Welcome back.";
+ let h=`<div class="card"><div class="row" style="flex-wrap:nowrap">
+ <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${wk} of ${goal} sessions this week"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" stroke="${pct>=1?"var(--red)":"var(--mat)"}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="34" fill="currentColor">${wk}/${goal}</text></svg>
+ <div class="grow"><h2>${hi}</h2><div class="mute">${wk>=goal?"Weekly goal hit. Great work.":(goal-wk)+" more session"+(goal-wk===1?"":"s")+" to hit this week's goal."}</div>
+ <button class="btn pri" data-act="new" style="margin-top:10px">Log a session</button></div></div></div>
+ <div class="tiles"><div class="tile"><div class="num">${ms.length}</div><span>sessions in ${MON[today.getMonth()]}</span></div><div class="tile"><div class="num">${hrs(mins)}</div><span>mat hours in ${MON[today.getMonth()]}</span></div><div class="tile"><div class="num">${weekStreak()}</div><span>week streak</span></div></div>`;
+ if(!S.sessions.length){h+=`<div class="card empty"><svg viewBox="0 0 110 80" aria-hidden="true"><rect x="5" y="40" width="100" height="34" rx="6" fill="var(--mat)"/><rect x="5" y="40" width="100" height="6" fill="var(--red)"/><rect x="30" y="20" width="50" height="10" rx="3" fill="var(--ink)" opacity=".85"/><rect x="47" y="14" width="16" height="22" rx="3" fill="var(--ink)"/></svg><h2>Your mat journal is empty</h2><p class="mute">Log a class, randori or open mat and your stats, streaks and technique counts build up automatically.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="new">Log first session</button><button class="btn" data-act="sample">Load sample data</button></div></div>`}
+ {const td=todayRow();h+=`<a class="card item today" href="#strength" style="display:flex"><div class="grow"><div class="mute">Today · ${esc(td[0])}</div><b>Mats: ${esc(td[1])}</b><div class="mute">Strength: ${esc(td[2])}</div></div><span class="mute">›</span></a>`}
+ {const nx=[];for(const d of["judo","bjj"]){for(const s of PATHS[d]){const id=s.ids.find(i=>!done(i));if(id){const t=techById(id);if(t)nx.push([d,s,t]);break}}}
+  if(nx.length)h+=`<div class="sec">Continue learning</div><div class="list">${nx.map(([d,s,t])=>`<button class="item" data-act="tech" data-id="${esc(t.id)}"><span class="dot ${st(t.id)}"></span><div class="grow"><b>${esc(t.name)}</b><div class="mute">${d==="judo"?"Judo":"BJJ"} · ${esc(s.t)}</div></div><span class="lv l${s.lv}">${esc(LVN[s.lv])}</span></button>`).join("")}</div>`}
+ {const st2=sorted().filter(x=>x.struggle&&x.struggle.trim()).slice(0,3);if(st2.length)h+=`<div class="sec">Your focus areas</div><div class="list">${st2.map(x=>`<button class="item" data-act="coach" data-id="${esc(x.id)}"><div class="grow"><b>${esc(x.struggle)}</b><div class="mute">${esc(fmtD(x.date))} · ${esc(x.type)}${x.advice?" · coaching saved":""}</div></div><span class="mute">Coach ›</span></button>`).join("")}</div>`}
+ if(last)h+=`<div class="sec">Last session</div>`+sessCard(last);
+ h+=`<div class="sec">Current focus</div>`;
+ h+=focus.length?`<div class="list">${focus.map(techItem).join("")}</div>`:`<div class="card mute">Mark techniques as "Learning" or "Drilling" in the Library and they'll show up here.</div>`;
+ return h}
+
+function sessCard(s){const n=(s.techs||[]).length,l=Object.values(s.landed||{}).reduce((a,b)=>a+b,0),c=Object.values(s.caught||{}).reduce((a,b)=>a+b,0);
+ const DL={bjj:"BJJ",judo:"Judo",both:"BJJ + Judo"};return `<button class="item" data-act="edit" data-id="${esc(s.id)}"><div class="grow"><b>${esc(fmtD(s.date))} · ${esc(s.type)}${s.disc&&DL[s.disc]&&DL[s.disc].toLowerCase()!==String(s.type).toLowerCase()?" · "+DL[s.disc]:""}</b><div class="mute">${+s.mins||0} min · intensity ${+s.int||0}/5${s.rounds?" · "+(+s.rounds)+" rounds":""}${n?" · "+n+" technique"+(n>1?"s":""):""}${l||c?" · "+l+" landed / "+c+" caught":""}${s.sat?" · "+"★".repeat(+s.sat):""}</div>${s.learned?`<div class="mute" style="margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">✓ ${esc(s.learned)}</div>`:""}${s.struggle?`<div class="mute" style="margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--red)">⚑ ${esc(s.struggle)}</div>`:""}${s.notes&&!s.learned&&!s.struggle?`<div class="mute" style="margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.notes)}</div>`:""}</div></button>`}
+
+function techItem(t){return `<button class="item" data-act="tech" data-id="${esc(t.id)}"><span class="dot ${st(t.id)}"></span><div class="grow"><b>${esc(t.name)}</b><div class="mute">${esc(t.en||catName(t.cat))}${t.custom?" · your technique":""}</div></div>${t.lv?`<span class="lv l${t.lv}">${esc(window.LEVEL_NAMES[t.lv])}</span>`:""}</button>`}
+
+function logView(){if(!S.sessions.length)return `<div class="card empty"><h2>No sessions yet</h2><p class="mute">Tap + to log your first one.</p></div>`;
+ let h="",cur="";for(const s of sorted()){const d=parse(s.date),k=MON[d.getMonth()]+" "+d.getFullYear();if(k!==cur){cur=k;const ms=S.sessions.filter(x=>{const y=parse(x.date);return y.getMonth()===d.getMonth()&&y.getFullYear()===d.getFullYear()});h+=`<div class="sec">${k} · ${ms.length} sessions · ${hrs(ms.reduce((a,x)=>a+(+x.mins||0),0))} h</div>`}h+=sessCard(s)}
+ return `<div class="list">${h}</div>`}
+
+const LVN=window.LEVEL_NAMES,LVB=window.LEVEL_BELTS;
+const lvBadge=t=>t&&t.lv?`<span class="lv l${t.lv}">${esc(LVN[t.lv])}</span>`:"";
+function libList(){const q=UI.q.trim().toLowerCase();
+ const items=allTech().filter(t=>t.disc===UI.lib&&(UI.cat==="all"||t.cat===UI.cat)&&(!UI.lv||t.lv===UI.lv)&&(!q||(t.name+" "+(t.en||"")).toLowerCase().includes(q))).sort((a,b)=>(a.lv||3)-(b.lv||3));
+ if(!items.length)return `<div class="card mute">No techniques match. Try another search or filter, or add your own.</div>`;
+ if(UI.cat!=="all")return `<div class="list">${items.map(techItem).join("")}</div>`;
+ const cs=CATS.filter(c=>c.d===UI.lib);
+ return cs.map(c=>{const g=items.filter(t=>t.cat===c.k);return g.length?`<div class="sec">${esc(c.n)} · ${g.length}</div><div class="list">${g.map(techItem).join("")}</div>`:""}).join("")+(items.some(t=>!cs.find(c=>c.k===t.cat))?`<div class="sec">Other</div><div class="list">${items.filter(t=>!cs.find(c=>c.k===t.cat)).map(techItem).join("")}</div>`:"")}
+const done=id=>["drilling","confident"].includes(st(id));
+function pathView(){const P=PATHS[UI.lib];let h="",cur=0;
+ P.forEach((s,i)=>{if(s.lv!==cur){cur=s.lv;h+=`<div class="sec">${esc(LVN[cur])} · ${esc(LVB[UI.lib][cur])}</div>`}
+  const n=s.ids.filter(done).length,tot=s.ids.length,started=s.ids.some(id=>st(id)!=="none");
+  h+=`<button class="item pathc" data-act="set" data-v="${i}"><div class="grow"><b>${esc(s.t)}</b><div class="mute">${esc(s.d)}</div><div class="row" style="margin-top:8px;flex-wrap:nowrap"><div class="prog grow"><i style="width:${n/tot*100}%"></i></div><span class="mute" style="white-space:nowrap">${n}/${tot}</span></div></div><span class="mute">${n===tot?"✓":started?"›":"›"}</span></button>`});
+ return `<p class="mute">Work through each set in order. A technique counts as done when you mark it Drilling or Confident. Each set has a short quiz.</p><div class="list">${h}</div>`}
+function compView(){return COMP[UI.lib].map(c=>`<div class="card"><h2>${esc(c.t)}</h2><ul class="pts">${c.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")+`<p class="mute">Rules change often. Always read the current rulebook for your event (IJF and national federations for judo; IBJJF, ADCC or the event's own rules for BJJ).</p>`}
+function learn(){const tabs=[["path","Learning path"],["library","Library"],["compete","Competition"]];
+ let body=UI.learn==="path"?pathView():UI.learn==="compete"?compView():
+ `<input type="search" id="q" placeholder="Search ${UI.lib==="judo"?"throws, holds, chokes…":"techniques…"}" value="${esc(UI.q)}" aria-label="Search techniques">
+ <div class="chips" style="margin:10px 0 4px"><button class="chip ${UI.cat==="all"?"on":""}" data-act="cat" data-v="all">All</button>${CATS.filter(c=>c.d===UI.lib).map(c=>`<button class="chip ${UI.cat===c.k?"on":""}" data-act="cat" data-v="${c.k}">${esc(c.n)}</button>`).join("")}</div>
+ <div class="chips" style="margin:6px 0 4px"><button class="chip ${!UI.lv?"on":""}" data-act="lvf" data-v="0">All levels</button>${[1,2,3,4,5].map(n=>`<button class="chip ${UI.lv===n?"on":""}" data-act="lvf" data-v="${n}">${LVN[n]}</button>`).join("")}</div>
+ ${UI.lib==="judo"?`<p class="mute">Directions are for a right-handed tori (left hand on uke's right sleeve, right hand on uke's left lapel). Mirror them for left-handed.</p>`:""}
+ <div id="liblist">${libList()}</div><button class="btn" style="width:100%;margin-top:14px" data-act="addtech">+ Add your own technique</button>`;
+ return `<div class="seg"><button data-act="lib" data-v="bjj" class="${UI.lib==="bjj"?"on":""}">BJJ</button><button data-act="lib" data-v="judo" class="${UI.lib==="judo"?"on":""}">Judo</button></div>
+ <div class="chips" style="margin-bottom:12px">${tabs.map(([k,n])=>`<button class="chip ${UI.learn===k?"on":""}" data-act="ltab" data-v="${k}">${n}</button>`).join("")}</div>${body}`}
+
+function setSheet(i){const s=PATHS[UI.lib][i];const ts=s.ids.map(techById).filter(Boolean);const n=s.ids.filter(done).length;
+ openSheet(`<div class="ph"><div class="grow"><h2>${esc(s.t)}</h2><div class="row" style="margin-top:4px"><span class="lv l${s.lv}">${esc(LVN[s.lv])}</span><span class="mute">${esc(LVB[UI.lib][s.lv])}</span></div></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <p>${esc(s.d)}</p><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><div class="prog grow"><i style="width:${n/s.ids.length*100}%"></i></div><span class="mute">${n}/${s.ids.length} done</span></div>
+ <button class="btn pri" style="width:100%;margin-bottom:12px" data-act="quiz" data-v="${i}">Quiz me on this set</button>
+ <div class="list">${ts.map(techItem).join("")}</div>`)}
+
+/* ---------- quiz (Submeta-style check) ---------- */
+let Q=null;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function makeQuiz(i){const s=PATHS[UI.lib][i];const pool=allTech().filter(t=>t.disc===UI.lib);const ts=shuffle(s.ids.map(techById).filter(Boolean));const qs=[];
+ const pick=(t,f)=>shuffle(pool.filter(x=>x.id!==t.id&&x[f]&&x[f]!==t[f]).map(x=>x[f])).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3);
+ for(const t of ts){if(qs.length>=6)break;const r=qs.length%3;
+  if(r===0&&t.k){const o=pick(t,"k");if(o.length===3){qs.push({q:`Which kuzushi direction does ${t.name} use?`,a:t.k,o:shuffle([t.k,...o]),t});continue}}
+  if(r===1&&t.p&&t.p[0]){const o=shuffle(pool.filter(x=>x.id!==t.id&&x.p&&x.p[0]).map(x=>x.p[0])).slice(0,3);if(o.length===3){qs.push({q:`Which is a key point of ${t.name}?`,a:t.p[0],o:shuffle([t.p[0],...o]),t});continue}}
+  if(t.en){const o=pick(t,"en");if(o.length===3)qs.push({q:UI.lib==="judo"?`What is ${t.name}?`:`${t.name}: which description fits?`,a:t.en,o:shuffle([t.en,...o]),t})}}
+ return{set:i,qs,n:0,score:0,ans:null}}
+function quizSheet(){const q=Q.qs[Q.n];
+ if(!q){openSheet(`<div class="ph"><h2 class="grow">Quiz complete</h2><button class="x" data-act="close" aria-label="Close">×</button></div><div class="card" style="text-align:center"><div class="num" style="font-size:56px">${Q.score}/${Q.qs.length}</div><p class="mute">${Q.score===Q.qs.length?"Perfect. On to the next set!":Q.score>=Q.qs.length/2?"Good work. Review the ones you missed.":"Review this set's techniques, then try again."}</p></div><div class="row"><button class="btn" data-act="quiz" data-v="${Q.set}">Try again</button><button class="btn pri" data-act="set" data-v="${Q.set}">Back to the set</button></div>`);return}
+ openSheet(`<div class="ph"><div class="grow"><div class="mute">Question ${Q.n+1} of ${Q.qs.length}</div><h2 style="font-size:24px">${esc(q.q)}</h2></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <div class="list">${q.o.map((o,i)=>`<button class="item qopt ${Q.ans!=null?(o===q.a?"ok":i===Q.ans?"bad":""):""}" data-act="qa" data-v="${i}" ${Q.ans!=null?"disabled":""}>${esc(o)}</button>`).join("")}</div>
+ ${Q.ans!=null?`<p class="mute" style="margin-top:10px">${q.o[Q.ans]===q.a?"Correct.":"Not quite: the answer is highlighted."}</p><div class="row"><button class="btn" data-act="tech" data-id="${esc(q.t.id)}">Review ${esc(q.t.name)}</button><button class="btn pri grow" data-act="qnext">Next</button></div>`:""}`)}
+
+/* ---------- strength (from your Grappler Strength Plan) ---------- */
+const STR={A:{n:"Session A · Tuesday",x:[["front-squat","Front squat","3×5"],["pull-up","Pull-up","Pull-up plan"],["row","Chest-supported row","3×8"],["landmine","Landmine press","3×6–8 each arm"],["pallof","Pallof press","3×10 each side"],["neck","4-way neck work","2×15 each way, light"]]},
+ B:{n:"Session B · Saturday",x:[["trap-bar","Trap-bar deadlift","4×3–5"],["split-squat","Rear-foot elevated split squat","3×6–8 each leg"],["sl-rdl","Single-leg Romanian deadlift","3×8 each leg"],["nordic","Nordic hamstring curl","3×3–5, assisted"],["copenhagen","Copenhagen plank","3×20–30s each side"],["carry","Farmer's carry","3×30–40m"]]},
+ C:{n:"Session C · Wednesday",x:[["face-pull","Face pulls","2×15"],["external-rotation","Band external rotation","2×15 each arm"],["get-up","Turkish get-up","2×3 each side, light"],["wrist","Wrist & reverse curls","2 rounds of 15–20"],["tibialis","Tibialis raises","2×20"],["sled","Reverse sled drag","3×20m"]]},
+ P:{n:"Pull-up builders",x:[["negatives","Pull-up negatives","3×2–3, 5–8s down"],["scap-pull","Scapular pull-ups","2×8–10"],["dead-hang","Dead hang","3×20–35s"],["lat-pulldown","Lat pulldown","3×6–8"]]}};
+const SCHED=[["Mon","BJJ 7–8am, Judo 6:30–8pm","None","Your hardest day. Just eat and recover."],["Tue","BJJ 6–7:30pm","Session A (morning or lunch)","8+ hours between lifting and BJJ, upper-body focused, so your legs stay fresh."],["Wed","BJJ 7–8am","Session C (after BJJ, 20–25 min)","Light prehab only."],["Thu","Judo 6:30–8pm","None","Keeps your legs fresh for throwing and randori."],["Fri","BJJ 7–8am, BJJ + open mat 6–8pm","None","Your second double day."],["Sat","BJJ 10–11am","Session B (after BJJ, once you've eaten)","The heavy leg day."],["Sun","—","Rest","Full recovery. A walk or some mobility is fine."]];
+const PU=[[1,"Build volume","EMOM 6 min × 2 reps (12). 3 negatives (5s down). Lat pulldown 3×8.","Dead hang 3×20s. Scap pull-ups 2×8.","Clean reps, no failure"],[2,"Build volume","EMOM 7 min × 2 reps (14). 3×2 negatives (5s down). Lat pulldown 3×8, a bit heavier.","Dead hang 3×25s. Scap pull-ups 2×8.","14 clean reps"],[3,"Build volume","EMOM 8 min × 2 reps (16). 3×3 negatives (5s down). Lat pulldown 3×8.","Dead hang 3×30s. Scap pull-ups 2×10.","16 clean reps"],[4,"Easier week","EMOM 5 min × 2 reps (10). No negatives.","Dead hang 2×20s.","Recover"],[5,"Heavier sets","Test max reps first (rest 3 min). Then EMOM 6 min × 3 reps (18).","Negatives 3×2 (8s down). Dead hang 3×30s.","Max 4–5 reps"],[6,"Heavier sets","EMOM 7 min × 3 reps (21). Lat pulldown 3×6, heavy.","Negatives 3×2 (8s down). Dead hang 3×35s.","21 clean reps"],[7,"Heavier sets","EMOM 8 min × 3 reps (24). Lat pulldown 3×6, heavy.","Negatives 3×3 (8s down). Towel hang 3×15s.","24 clean reps"],[8,"Easier week","EMOM 5 min × 2 reps (10).","Dead hang 2×20s.","Recover"],[9,"Bigger sets","Test max reps first. Then 4 sets of (max − 1), 2 min rest.","Negatives 2×3 (8s down). Towel hang 3×20s.","Max 6–7 reps"],[10,"Bigger sets","4 sets of (max − 1), 2 min rest. Try to add 1 rep to one set.","Towel or gi hang 3×20s.","+1 rep vs week 9"],[11,"Bigger sets","5 sets of (max − 1), 2 min rest.","Towel or gi hang 3×25s.","+1 rep vs week 10"],[12,"Easier week + test","Light EMOM 4 min × 2 early in the week. Test max on Tuesday after a good warm-up.","Rest.","Max 7–8 reps"]];
+const RULES=[["Session C is the first thing to drop","If you're beaten up, have a minor injury, or are going into a competition, skip it."],["Keep Saturday's legs moderate for 3 weeks","Avoid sore legs before Monday's double. Build Nordic curls up slowly."],["Eat before Session B","Have a real meal 45–60 minutes before Saturday's lift."],["Deload every 4th week","Cut weights and sets by about half. Same in competition week, and skip Session B then."],["Protect Mondays and Fridays","Double days are where injuries tend to happen. Sleep the night before matters most."]];
+const todayRow=()=>SCHED[(new Date().getDay()+6)%7];
+function puWeek(){const s=S.profile.puStart;if(!s)return 0;const w=Math.floor((monday(new Date())-monday(parse(s)))/(7*864e5))+1;return w}
+function strength(){const td=todayRow(),w=puWeek(),row=w>=1&&w<=12?PU[w-1]:null;
+ const ex=k=>`<div class="sec">${esc(STR[k].n)}</div><div class="list">${STR[k].x.map(([id,n,d])=>`<a class="item" href="strength.html#${id}"><div class="grow"><b>${esc(n)}</b><div class="mute">${esc(d)}</div></div><span class="mute">3D ›</span></a>`).join("")}</div>`;
+ return `<div class="card today"><div class="mute">Today · ${esc(td[0])}</div><h2>${esc(td[2]==="None"?"No lifting today":td[2])}</h2><p class="mute" style="margin:0">Mats: ${esc(td[1])}. ${esc(td[3])}</p>
+ <div class="row" style="margin-top:12px"><a class="btn pri" href="strength.html" style="display:inline-flex;align-items:center;text-decoration:none">Open the 3D exercise studio</a><button class="btn" data-act="logstr">Log strength session</button></div></div>
+ <div class="card"><h2>Pull-up plan</h2>${row?`<div class="mute">Week ${w} of 12 · ${esc(row[1])}</div><dl class="kv"><div><dt>Tuesday (Session A)</dt><dd>${esc(row[2])}</dd></div><div><dt>Saturday (end of Session B)</dt><dd>${esc(row[3])}</dd></div><div><dt>Goal</dt><dd>${esc(row[4])}</dd></div></dl>`:w>12?`<p>You've finished the 12 weeks. Once you can do 3×8 bodyweight reps, move to gi or towel pull-ups, then add 2.5–5kg.</p>`:`<p class="mute">Set the date you started (or will start) so the app shows this week's targets.</p>`}
+ <label class="f" for="p-pu">Plan start date</label><input type="date" id="p-pu" data-p="puStart" value="${esc(S.profile.puStart||"")}"></div>
+ ${ex("A")}${ex("B")}${ex("C")}${ex("P")}
+ <div class="card" style="margin-top:14px"><h2>Your week</h2><table class="stack"><thead><tr><th>Day</th><th>Mats</th><th>Strength</th></tr></thead><tbody>${SCHED.map(r=>`<tr${r===td?' style="background:var(--soft)"':""}><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table></div>
+ <div class="sec">Rules that keep you on the mat</div>${RULES.map(r=>`<div class="card"><b>${esc(r[0])}</b><p class="mute" style="margin:4px 0 0">${esc(r[1])}</p></div>`).join("")}`}
+
+function stats(){const from=UI.range?addDays(monday(new Date()),-7*(UI.range-1)):new Date(2000,0,1);const L=inRange(from);
+ const mins=L.reduce((a,s)=>a+(+s.mins||0),0),avgI=L.length?(L.reduce((a,s)=>a+(+s.int||0),0)/L.length).toFixed(1):"–";
+ let h=`<div class="chips" style="margin-bottom:12px">${[[4,"4 weeks"],[12,"12 weeks"],[26,"6 months"],[0,"All time"]].map(([v,n])=>`<button class="chip ${UI.range===v?"on":""}" data-act="range" data-v="${v}">${n}</button>`).join("")}</div>
+ <div class="tiles"><div class="tile"><div class="num">${L.length}</div><span>sessions</span></div><div class="tile"><div class="num">${hrs(mins)}</div><span>mat hours</span></div><div class="tile"><div class="num">${avgI}</div><span>avg intensity</span></div></div>`;
+ if(!L.length)return h+`<div class="card mute">No sessions in this period yet.</div>`;
+ const W=UI.range&&UI.range<=26?UI.range:12,m0=monday(new Date()),wk=[];
+ for(let i=W-1;i>=0;i--){const a=addDays(m0,-7*i),b=addDays(a,7);wk.push({a,m:S.sessions.filter(s=>{const d=parse(s.date);return d>=a&&d<b}).reduce((x,s)=>x+(+s.mins||0),0)})}
+ const mx=Math.max(60,...wk.map(w=>w.m));
+ h+=`<div class="card"><h2>Mat hours per week</h2><div class="bars">${wk.map((w,i)=>`<div class="b ${i===wk.length-1?"now":""}" title="${hrs(w.m)} h"><i style="height:${w.m/mx*100}%"></i><em>${(W>6&&(wk.length-1-i)%3)?"&nbsp;":w.a.getDate()+"/"+(w.a.getMonth()+1)}</em></div>`).join("")}</div><div class="mute">Weeks start Monday. Red is this week.</div></div>`;
+ const hs=new Map();for(const s of S.sessions)hs.set(s.date,(hs.get(s.date)||0)+1);
+ let cells="";const start=addDays(m0,-7*11);for(let r=0;r<7;r++)for(let c=0;c<12;c++){const d=addDays(start,c*7+r),n=hs.get(iso(d))||0;cells+=`<i class="${n>=2?"l3":n===1?"l2":""}" title="${iso(d)}"></i>`}
+ h+=`<div class="card"><h2>Last 12 weeks</h2><div class="heat" aria-label="Training calendar">${cells}</div><div class="mute" style="margin-top:6px">Each column is a week, Monday at the top. Blue: one session, red: two or more.</div></div>`;
+ const ty={};for(const s of L)ty[s.type]=(ty[s.type]||0)+1;const tmx=Math.max(...Object.values(ty));
+ h+=`<div class="card"><h2>Session types</h2>${Object.entries(ty).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hbar"><span>${esc(k)}</span><div class="t"><i style="width:${v/tmx*100}%"></i></div><b>${v}</b></div>`).join("")}</div>`;
+ const {drilled,landed,caught}=counts(L);
+ const gv=GROUPS.map(([n,cs])=>[n,Object.entries(drilled).reduce((a,[id,v])=>{const t=techById(id);return a+(t&&cs.includes(t.cat)?v:0)},0)]);
+ h+=`<div class="card"><h2>What you've been drilling</h2>${radar(gv)}<div class="mute">Times each group was worked on. Subs includes judo chokes and armlocks, throws includes takedowns, pins includes positions.</div></div>`;
+ const ids=[...new Set([...Object.keys(landed),...Object.keys(caught)])].sort((a,b)=>((landed[b]||0)-(caught[b]||0))-((landed[a]||0)-(caught[a]||0)));
+ if(ids.length)h+=`<div class="card"><h2>Landed vs caught</h2><table><thead><tr><th>Technique</th><th class="n">Landed</th><th class="n">Caught</th></tr></thead><tbody>${ids.map(id=>`<tr><td>${esc(tname(id))}</td><td class="n">${landed[id]||0}</td><td class="n">${caught[id]||0}</td></tr>`).join("")}</tbody></table></div>`;
+ const top=Object.entries(drilled).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ if(top.length){const dm=top[0][1];h+=`<div class="card"><h2>Most drilled</h2>${top.map(([id,v])=>`<div class="hbar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tname(id))}</span><div class="t"><i style="width:${v/dm*100}%"></i></div><b>${v}</b></div>`).join("")}</div>`}
+ return h}
+
+function radar(gv){const mx=Math.max(1,...gv.map(g=>g[1])),cx=200,cy=140,R=86,n=gv.length;
+ const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+ let s=`<svg viewBox="0 0 400 290" style="width:100%;max-width:420px;display:block;margin:auto" role="img" aria-label="Techniques drilled by group">`;
+ for(const f of[.33,.66,1])s+=`<polygon points="${gv.map((_,i)=>pt(i,R*f).join(",")).join(" ")}" fill="none" stroke="var(--line)"/>`;
+ gv.forEach((_,i)=>{const[x,y]=pt(i,R);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`});
+ s+=`<polygon points="${gv.map((g,i)=>pt(i,R*Math.max(.04,g[1]/mx)).join(",")).join(" ")}" fill="var(--mat)" fill-opacity=".3" stroke="var(--mat)" stroke-width="2"/>`;
+ gv.forEach((g,i)=>{const[x,y]=pt(i,R+18),an=Math.abs(x-cx)<8?"middle":x>cx?"start":"end";s+=`<text x="${x}" y="${y+(y<cy-20?-2:y>cy+20?10:4)}" text-anchor="${an}" font-size="14" fill="currentColor">${esc(g[0])} <tspan font-weight="700">${g[1]}</tspan></text>`});
+ return s+"</svg>"}
+
+/* ---------- awards: belts and trophy room ---------- */
+const BJJB=[["white","White","#f3f3f0"],["blue","Blue","#1f56d6"],["purple","Purple","#6c2fb8"],["brown","Brown","#6e4226"],["black","Black","#141414"],["coral","Red and black (coral)","rb"],["coralw","Red and white","rw"],["red","Red","#c81e1e"]];
+const JUDOG=[["6kyu","6th kyu","White","#f3f3f0"],["5kyu","5th kyu","Yellow","#f2c919"],["4kyu","4th kyu","Orange","#ef8a23"],["3kyu","3rd kyu","Green","#2f9a4a"],["2kyu","2nd kyu","Blue","#1f56d6"],["1kyu","1st kyu","Brown","#6e4226"],
+ ["1dan","1st dan","Black","#141414"],["2dan","2nd dan","Black","#141414"],["3dan","3rd dan","Black","#141414"],["4dan","4th dan","Black","#141414"],["5dan","5th dan","Black","#141414"],["6dan","6th dan","Red and white","rw"],["7dan","7th dan","Red and white","rw"],["8dan","8th dan","Red and white","rw"],["9dan","9th dan","Red","#c81e1e"],["10dan","10th dan","Red","#c81e1e"]];
+const PLACES=[["gold","Gold","1st"],["silver","Silver","2nd"],["bronze","Bronze","3rd"],["other","Other","Place"]];
+const bjjInfo=k=>BJJB.find(b=>b[0]===k)||BJJB[0],judoInfo=k=>JUDOG.find(g=>g[0]===k)||JUDOG[0];
+function beltSVG(col,opts){opts=opts||{};const w=opts.w||300,h=opts.h||46,bar=opts.bar,str=opts.stripes||0;
+ const fill=col==="rb"?"url(#rbP)":col==="rw"?"url(#rwP)":col;const edge=col==="#f3f3f0"?"#b8bcc4":"rgba(0,0,0,.35)";
+ const sw=w*.2,sx=w*.7;let s=`<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;display:block" role="img" aria-label="${esc(opts.label||"Belt")}">
+ <defs><pattern id="rbP" width="40" height="${h}" patternUnits="userSpaceOnUse"><rect width="20" height="${h}" fill="#c81e1e"/><rect x="20" width="20" height="${h}" fill="#141414"/></pattern>
+ <pattern id="rwP" width="40" height="${h}" patternUnits="userSpaceOnUse"><rect width="20" height="${h}" fill="#c81e1e"/><rect x="20" width="20" height="${h}" fill="#f3f3f0"/></pattern>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>
+ <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="6" fill="${fill}" stroke="${edge}"/>`;
+ for(let i=1;i<6;i++)s+=`<line x1="4" x2="${w-4}" y1="${i*h/6}" y2="${i*h/6}" stroke="rgba(0,0,0,.08)"/>`;
+ if(bar){s+=`<rect x="${sx}" y="1" width="${sw}" height="${h-2}" fill="${bar}"/>`;for(let i=0;i<Math.min(str,6);i++)s+=`<rect x="${sx+sw-12-i*12}" y="1" width="6" height="${h-2}" fill="#fff"/>`}
+ return s+`<rect x="1" y="1" width="${w-2}" height="${h-2}" rx="6" fill="url(#shine)"/></svg>`}
+function rankBelt(d,r,o){if(!r)return beltSVG(d==="bjj"?"#f3f3f0":"#f3f3f0",Object.assign({bar:d==="bjj"?"#141414":null},o));
+ if(d==="bjj"){const b=bjjInfo(r.belt);const bar=["white","blue","purple","brown"].includes(r.belt)?"#141414":r.belt==="black"?"#c81e1e":null;return beltSVG(b[2],Object.assign({bar,stripes:+r.stripes||0,label:rankName(d,r)},o))}
+ const g=judoInfo(r.grade);return beltSVG(g[3],Object.assign({label:rankName(d,r)},o))}
+function rankName(d,r){if(!r)return d==="bjj"?"White belt":"No grade yet";if(d==="bjj"){const b=bjjInfo(r.belt);const n=+r.stripes||0;
+  return b[1]+" belt"+(r.belt==="black"?(n?` · ${n}${["st","nd","rd"][n-1]||"th"} degree`:""):["white","blue","purple","brown"].includes(r.belt)?` · ${n} stripe${n===1?"":"s"}`:"")}
+ const g=judoInfo(r.grade);return `${g[2]} belt · ${g[1]}`+(r.label?` (${r.label})`:"")}
+const ranksOf=d=>((S.ranks||{})[d]||[]).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+const curRank=d=>ranksOf(d)[0]||null;
+function monthsSince(iso){if(!iso)return null;const a=parse(iso),b=new Date();return (b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()}
+function medalSVG(place,size){const C={gold:["#ffe08a","#d4a019","#9c7310"],silver:["#f2f4f7","#b5bcc6","#7c848f"],bronze:["#f0b383","#c27a3e","#86501f"],other:["#dfe8ff","#5b84e8","#1f3f9e"]}[place]||["#ddd","#aaa","#777"];
+ const n={gold:"1",silver:"2",bronze:"3",other:"★"}[place]||"★";const id="m"+Math.random().toString(36).slice(2,7);size=size||86;
+ return `<svg viewBox="0 0 100 120" width="${size}" height="${size*1.2}" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${C[0]}"/><stop offset=".6" stop-color="${C[1]}"/><stop offset="1" stop-color="${C[2]}"/></radialGradient></defs>
+ <path d="M28 2h18l12 40h-18z" fill="#1f56d6"/><path d="M54 2h18L60 42H42z" fill="#e2362c"/><path d="M40 2h20l-4 14h-12z" fill="#fff" opacity=".85"/>
+ <circle cx="50" cy="78" r="36" fill="url(#${id})" stroke="${C[2]}" stroke-width="2"/><circle cx="50" cy="78" r="27" fill="none" stroke="${C[0]}" stroke-width="2" opacity=".8"/>
+ <text x="50" y="91" text-anchor="middle" font-family="Barlow Condensed,Inter,sans-serif" font-weight="700" font-size="36" fill="${C[2]}">${n}</text></svg>`}
+function awards(){const d=UI.awd,r=curRank(d),hist=ranksOf(d),meds=(S.medals||[]).filter(m=>m.disc===d).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+ const cnt=p=>meds.filter(m=>m.place===p).length;const ms=r?monthsSince(r.date):null;
+ let shelf="";if(meds.length){let yr="";shelf='<div class="shelf">';for(const m of meds){const y=(m.date||"").slice(0,4)||"Undated";if(y!==yr){yr=y;shelf+=`<div class="shelfyr">${esc(y)}</div>`}
+   shelf+=`<button class="medal" data-act="medal" data-id="${esc(m.id)}">${medalSVG(m.place,72)}<b>${esc(m.event||"Competition")}</b><span>${esc([m.place==="other"&&m.placeText?m.placeText:"",m.division].filter(Boolean).join(" · "))}</span></button>`}shelf+="</div>"}
+ return `<div class="seg"><button data-act="awd" data-v="judo" class="${d==="judo"?"on":""}">Judo</button><button data-act="awd" data-v="bjj" class="${d==="bjj"?"on":""}">BJJ</button></div>
+ <div class="card"><div class="mute">Current ${d==="bjj"?"BJJ belt":"judo grade"}</div><h2 style="margin:2px 0 10px">${esc(rankName(d,r))}</h2>${rankBelt(d,r,{})}
+  <div class="mute" style="margin-top:10px">${r&&r.date?`Since ${esc(fmtD(r.date))}${ms!=null?` · ${ms<12?ms+" month"+(ms===1?"":"s"):(ms/12).toFixed(1).replace(/\.0$/,"")+" years"} at this rank`:""}${r.by?` · awarded by ${esc(r.by)}`:""}`:"Add your promotions to build your belt journey."}</div>
+  <button class="btn pri" style="width:100%;margin-top:12px" data-act="promo" data-v="${d}">+ Add a ${d==="bjj"?"belt or stripe":"grading"}</button></div>
+ ${hist.length?`<div class="sec">Belt journey</div><div class="list">${hist.map(x=>`<button class="item" data-act="promo" data-v="${d}" data-id="${esc(x.id)}"><div style="width:96px;flex:none">${rankBelt(d,x,{w:120,h:22})}</div><div class="grow"><b>${esc(rankName(d,x))}</b><div class="mute">${esc(x.date?fmtD(x.date)+" "+x.date.slice(0,4):"No date")}${x.by?" · "+esc(x.by):""}</div></div></button>`).join("")}</div>`:""}
+ <div class="sec">${d==="bjj"?"BJJ":"Judo"} trophy room</div>
+ <div class="card"><div class="tiles" style="margin:0">${["gold","silver","bronze"].map(p=>`<div class="tile" style="text-align:center">${medalSVG(p,40)}<div class="num">${cnt(p)}</div><span>${p}</span></div>`).join("")}</div>
+  <button class="btn pri" style="width:100%;margin-top:12px" data-act="medal" data-v="${d}">+ Add a medal</button></div>
+ ${shelf||`<div class="card empty mute">No ${d==="bjj"?"BJJ":"judo"} medals yet. Add your first result and it'll appear on the shelf.</div>`}`}
+function promoSheet(d,id){const ex=id&&ranksOf(d).find(x=>x.id===id);const P=ex?{...ex}:{id:uid(),date:iso(new Date()),by:"",notes:"",...(d==="bjj"?{belt:(curRank("bjj")||{}).belt||"white",stripes:0}:{grade:(curRank("judo")||{}).grade||"6kyu",label:""})};
+ window._P={d,P,ex:!!ex};drawPromo()}
+function drawPromo(){const{d,P,ex}=window._P;const isB=d==="bjj";const maxS=P.belt==="black"?6:["white","blue","purple","brown"].includes(P.belt)?4:0;
+ openSheet(`<div class="ph"><h2 class="grow">${ex?"Edit promotion":isB?"Add a belt or stripe":"Add a grading"}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <div style="margin:6px 0 12px">${rankBelt(d,P,{})}</div><b>${esc(rankName(d,P))}</b>
+ ${isB?`<label class="f">Belt</label><div class="chips" style="flex-wrap:wrap">${BJJB.map(b=>`<button class="chip ${P.belt===b[0]?"on":""}" data-act="pbelt" data-v="${b[0]}">${esc(b[1])}</button>`).join("")}</div>
+  ${maxS?`<label class="f">${P.belt==="black"?"Degrees":"Stripes"}</label><div class="chips" style="flex-wrap:wrap">${Array.from({length:maxS+1},(_,n)=>`<button class="chip ${+P.stripes===n?"on":""}" data-act="pstr" data-v="${n}">${n}</button>`).join("")}</div>`:""}`
+ :`<label class="f">Grade</label><div class="chips" style="flex-wrap:wrap">${JUDOG.map(g=>`<button class="chip ${P.grade===g[0]?"on":""}" data-act="pgrade" data-v="${g[0]}">${esc(g[1])} · ${esc(g[2])}</button>`).join("")}</div>
+  <label class="f" for="pr-label">Your club's name for this grade (optional)</label><input type="text" id="pr-label" maxlength="40" value="${esc(P.label||"")}" placeholder="e.g. green belt with one tag">
+  <p class="mute" style="font-size:13px;margin:6px 0 0">Kyu belt colours vary by country and club; pick the grade and add your club's name if it differs.</p>`}
+ <label class="f" for="pr-date">Date</label><input type="date" id="pr-date" value="${esc(P.date||"")}">
+ <label class="f" for="pr-by">Awarded by</label><input type="text" id="pr-by" maxlength="80" value="${esc(P.by||"")}" placeholder="Coach, academy or federation">
+ <label class="f" for="pr-notes">Notes</label><textarea id="pr-notes" placeholder="What you had to show, how it felt…">${esc(P.notes||"")}</textarea>
+ <div class="row" style="margin-top:16px"><button class="btn pri grow" data-act="psave">Save</button>${ex?`<button class="btn red" data-act="pdel">Delete</button>`:""}</div>`)}
+function readPromo(){const P=window._P.P,g=x=>$(x);if(g("#pr-date"))P.date=g("#pr-date").value;if(g("#pr-by"))P.by=g("#pr-by").value.trim();if(g("#pr-notes"))P.notes=g("#pr-notes").value;if(g("#pr-label"))P.label=g("#pr-label").value.trim()}
+function syncProfile(){const b=curRank("bjj"),j=curRank("judo");if(b){S.profile.belt=["white","blue","purple","brown","black"].includes(b.belt)?b.belt:"black";S.profile.stripes=Math.min(4,+b.stripes||0)}if(j)S.profile.dan=rankName("judo",j)}
+function medalSheet(d,id){const ex=id&&(S.medals||[]).find(m=>m.id===id);window._M={M:ex?{...ex}:{id:uid(),disc:d,place:"gold",placeText:"",event:"",date:iso(new Date()),division:"",gi:"Gi",location:"",record:"",notes:""},ex:!!ex};drawMedal()}
+function drawMedal(){const{M,ex}=window._M;const isB=M.disc==="bjj";
+ openSheet(`<div class="ph"><h2 class="grow">${ex?"Edit medal":"Add a medal"}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <div style="display:flex;justify-content:center">${medalSVG(M.place,90)}</div>
+ <label class="f">Result</label><div class="chips" style="flex-wrap:wrap">${PLACES.map(p=>`<button class="chip ${M.place===p[0]?"on":""}" data-act="mplace" data-v="${p[0]}">${p[1]}</button>`).join("")}</div>
+ ${M.place==="other"?`<label class="f" for="md-pt">Place or award</label><input type="text" id="md-pt" maxlength="40" value="${esc(M.placeText||"")}" placeholder="e.g. 5th, Best technique">`:""}
+ <label class="f" for="md-ev">Competition</label><input type="text" id="md-ev" maxlength="100" value="${esc(M.event||"")}" placeholder="${isB?"e.g. Cape Town Open":"e.g. Western Province Open"}">
+ <label class="f" for="md-date">Date</label><input type="date" id="md-date" value="${esc(M.date||"")}">
+ <label class="f" for="md-div">Division</label><input type="text" id="md-div" maxlength="80" value="${esc(M.division||"")}" placeholder="${isB?"e.g. Adult blue belt -100kg":"e.g. Senior men -100kg"}">
+ ${isB?`<label class="f">Gi or no-gi</label><div class="seg">${["Gi","No-gi"].map(g=>`<button data-act="mgi" data-v="${g}" class="${M.gi===g?"on":""}">${g}</button>`).join("")}</div>`:""}
+ <label class="f" for="md-loc">Location</label><input type="text" id="md-loc" maxlength="80" value="${esc(M.location||"")}">
+ <label class="f" for="md-rec">Matches (won–lost)</label><input type="text" id="md-rec" maxlength="20" value="${esc(M.record||"")}" placeholder="e.g. 3–1">
+ <label class="f" for="md-notes">Notes</label><textarea id="md-notes" placeholder="How you won, what you learned…">${esc(M.notes||"")}</textarea>
+ <div class="row" style="margin-top:16px"><button class="btn pri grow" data-act="msave">Save medal</button>${ex?`<button class="btn red" data-act="mdel">Delete</button>`:""}</div>`)}
+function readMedal(){const M=window._M.M,g=x=>$(x);for(const[k,s]of[["placeText","#md-pt"],["event","#md-ev"],["date","#md-date"],["division","#md-div"],["location","#md-loc"],["record","#md-rec"],["notes","#md-notes"]])if(g(s))M[k]=g(s).value.trim?g(s).value.trim():g(s).value}
+
+function profile(){const p=S.profile;
+ return `<div class="card"><h2>Your profile</h2>
+ <label class="f" for="p-name">Name</label><input type="text" id="p-name" data-p="name" value="${esc(p.name)}" autocomplete="name">
+ <label class="f" for="p-gym">Gym / club</label><input type="text" id="p-gym" data-p="gym" value="${esc(p.gym)}">
+ <label class="f">BJJ belt <a href="#awards" style="font-weight:500;color:var(--mat)">(full belt journey in Awards)</a></label>${beltHTML(p.belt,p.stripes)}
+ <div class="chips" style="margin-top:8px">${BELTS.map(b=>`<button class="chip ${p.belt===b[0]?"on":""}" data-act="belt" data-v="${b[0]}">${b[1]}</button>`).join("")}</div>
+ <div class="chips" style="margin-top:8px">${[0,1,2,3,4].map(n=>`<button class="chip ${+p.stripes===n?"on":""}" data-act="stripes" data-v="${n}">${n} stripe${n===1?"":"s"}</button>`).join("")}</div>
+ <label class="f" for="p-dan">Judo grade (kyu / dan)</label><input type="text" id="p-dan" data-p="dan" value="${esc(p.dan)}" placeholder="e.g. 3rd kyu, green belt">
+ <label class="f" for="p-wt">Body weight (kg)</label><input type="number" id="p-wt" data-p="weight" min="30" max="250" value="${esc(S.profile.weight||"")}" placeholder="Used to tailor coaching advice">
+ <label class="f" for="p-start">Started training</label><input type="date" id="p-start" data-p="start" value="${esc(p.start)}">
+ <label class="f" for="p-goal">Weekly goal (sessions)</label><input type="number" id="p-goal" data-p="goal" min="1" max="14" value="${+p.goal||3}"></div>
+ <div class="card"><h2>Your data</h2><p class="mute">${S.sessions.length} sessions · ${Object.keys(S.tech).length} technique notes · ${S.custom.length} custom techniques. ${esc($("#sync").textContent)}.</p>
+ <div class="row"><button class="btn" data-act="copy">Copy backup</button>${S.sessions.some(s=>s.sample)?`<button class="btn" data-act="unsample">Remove sample data</button>`:""}</div>
+ <details style="margin-top:10px"><summary>Restore from a backup</summary><textarea id="imp" placeholder="Paste a backup here"></textarea><button class="btn pri" data-act="import" style="margin-top:8px">Restore</button></details>
+ <details><summary>Delete everything</summary><p class="mute">This removes all sessions, notes and custom techniques.</p><button class="btn red" data-act="wipe">Delete all my data</button></details></div>
+ <p class="mute">Judo-Jitsu Coach is an independent training log. Technique notes are a study aid; learn new techniques under a qualified coach.</p>`}
+
+/* ---------- sheets ---------- */
+function openSheet(html){if(V3){V3.destroy();V3=null}$("#panel").innerHTML=html;$("#sheet").classList.add("open");$("#panel").scrollTop=0;document.body.style.overflow="hidden"}
+function closeSheet(){$("#sheet").classList.remove("open");document.body.style.overflow="";F=null;if(V3){V3.destroy();V3=null}}
+$("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#sheet").classList.contains("open"))closeSheet()});
+
+let V3=null;
+function getAnim(t){if(t.custom)return null;const M=window.MOTIONS;if(M[t.id])return{f:M[t.id],own:true};const a=window.MOTION_ALIAS[t.id];return a&&M[a]?{f:M[a],own:false,from:a}:null}
+function techSheet(id){const t=techById(id);if(!t)return;const me=S.tech[id]||{},all=counts(S.sessions);
+ const f=(k,l)=>t[k]?`<div><dt>${l}</dt><dd>${esc(t[k])}</dd></div>`:"";
+ const A=getAnim(t);const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(t.name+(t.disc==="judo"?" judo":" bjj")+" technique");
+ const links=[...new Set([...(LINKS[id]||[]),...Object.keys(LINKS).filter(k=>LINKS[k].includes(id))])].map(techById).filter(Boolean).slice(0,10);
+ openSheet(`<div class="ph"><div class="grow"><h2>${esc(t.name)}</h2><div class="mute">${esc(t.en||"")}${t.en?" · ":""}${esc(catName(t.cat))}</div>${t.lv?`<div class="row" style="margin-top:6px">${lvBadge(t)}<span class="mute">${esc(LVB[t.disc][t.lv])}</span></div>`:""}</div><button class="x" data-act="close" aria-label="Close">×</button></div>
+ ${A?`<div class="stage3d"><canvas id="c3" aria-label="3D demonstration of ${esc(t.name)}"></canvas></div>
+  <div class="cap" id="cap3"><b>Loading…</b></div>
+  <div class="ctl"><button data-act="v3" data-v="prev" aria-label="Previous step">⏮</button><button data-act="v3" data-v="play" id="v3play" aria-label="Play or pause">❚❚</button><button data-act="v3" data-v="next" aria-label="Next step">⏭</button><button data-act="v3" data-v="slow" id="v3slow">0.5×</button><span class="grow"></span><button data-act="v3" data-v="front">Front</button><button data-act="v3" data-v="side">Side</button><button data-act="v3" data-v="top">Top</button><button data-act="v3" data-v="reset" aria-label="Reset view">⟲</button></div>
+  <div class="chips" id="steps3"></div>
+  <p class="mute" style="font-size:13px;margin:6px 0 0">Drag to rotate, pinch to zoom, tap a step to jump to it. Blue gi = tori (you), white gi = uke.${A.own?"":` This card shows the closest base movement (${esc(tname(A.from))}); the text below covers the differences.`}</p>`:""}
+ ${t.r?`<div class="warn">${esc(t.r)}</div>`:""}
+ ${t.d?`<p>${esc(t.d)}</p>`:""}
+ <dl class="kv">${f("k","Kuzushi")}${f("s","Tai-sabaki")}${f("g","Kumi-kata (grip)")}${f("e","How to get there")}</dl>
+ ${t.p&&t.p.length?`<h3 style="font-size:20px">Key points</h3><ul class="pts">${t.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+ <dl class="kv">${f("m","Common mistake")}${f("x","How uke escapes")}${f("c","Combinations")}${f("n","Into ne-waza")}</dl>
+ ${links.length?`<h3 style="font-size:20px">Connects to</h3><div class="chips" style="flex-wrap:wrap">${links.map(x=>`<button class="chip" data-act="tech" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div>`:""}
+ <a class="btn" style="display:flex;align-items:center;justify-content:center;margin-top:14px;text-decoration:none" href="${yt}" target="_blank" rel="noopener">Watch real examples on YouTube ↗</a>
+ <div class="tiles" style="margin-top:14px"><div class="tile"><div class="num">${all.drilled[id]||0}</div><span>sessions drilled</span></div><div class="tile"><div class="num">${all.landed[id]||0}</div><span>landed</span></div><div class="tile"><div class="num">${all.caught[id]||0}</div><span>caught by</span></div></div>
+ <label class="f">Your progress</label><div class="chips" style="flex-wrap:wrap" id="stchips">${STATUS.map(([k,n])=>`<button class="chip ${st(id)===k?"on":""}" data-act="status" data-id="${esc(id)}" data-v="${k}">${n}</button>`).join("")}</div>
+ <label class="f">Drill reps</label><div class="row"><div class="num" id="reps" style="font-size:30px;min-width:3ch">${+me.reps||0}</div><button class="btn sm" data-act="reps" data-id="${esc(id)}" data-v="1">+1</button><button class="btn sm" data-act="reps" data-id="${esc(id)}" data-v="10">+10</button><button class="btn sm" data-act="reps" data-id="${esc(id)}" data-v="-1" aria-label="Remove one rep">−1</button></div>
+ <label class="f">How well it works in live training</label><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-act="rate" data-id="${esc(id)}" data-v="${n}" class="${(+me.rate||0)>=n?"on":""}" aria-label="${n} of 5">★</button>`).join("")}</div>
+ <label class="f" for="tnote">Your notes</label><textarea id="tnote" data-id="${esc(id)}" placeholder="Details from class, coach's cues, what works for you…">${esc(me.note||"")}</textarea>
+ ${t.custom?`<button class="btn red" style="margin-top:14px" data-act="deltech" data-id="${esc(id)}">Delete this technique</button>`:""}`);
+ if(A){try{const anim=A.f();const caps=[];let pi=0;
+  const steps=anim.keys.map(k=>k.step||"Step");
+  anim.keys.forEach(k=>{let txt="";if(k.cap==="p"){txt=t.p&&t.p[pi]?t.p[pi]:"";pi++}else if(k.cap&&t[k.cap])txt=t[k.cap];else if(k.lab&&k.lab[0])txt=k.lab.map(l=>l.t).join(". ");caps.push(txt)});
+  $("#steps3").innerHTML=steps.map((s,i)=>`<button class="chip" data-act="v3step" data-v="${i}">${i+1}. ${esc(s)}</button>`).join("");
+  V3=G3D.Viewer($("#c3"),anim,{onStep:(i)=>{const c=$("#cap3");if(!c)return;const j=Math.max(0,i);c.innerHTML=`<b>Step ${j+1} of ${steps.length}: ${esc(steps[j])}</b>${esc(caps[j]||"")}`;
+   document.querySelectorAll("#steps3 .chip").forEach((b,x)=>b.classList.toggle("on",x===j))}});
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){V3.pause();$("#v3play").textContent="▶"}
+ }catch(e){const c=$("#cap3");if(c)c.textContent="The 3D guide couldn't load for this technique."}}}
+
+function addTechSheet(){const cats=CATS.filter(c=>c.d===UI.lib);
+ openSheet(`<div class="ph"><h2 class="grow">Add a technique</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <form id="tform"><label class="f" for="t-name">Name</label><input type="text" id="t-name" required maxlength="80">
+ <label class="f" for="t-cat">Category (${UI.lib==="judo"?"Judo":"BJJ"})</label><select id="t-cat">${cats.map(c=>`<option value="${c.k}" ${UI.cat===c.k?"selected":""}>${esc(c.n)}</option>`).join("")}</select>
+ <label class="f" for="t-pos">Position or short description</label><input type="text" id="t-pos" maxlength="80">
+ <label class="f" for="t-desc">How it works</label><textarea id="t-desc" maxlength="1500"></textarea>
+ <label class="f" for="t-pts">Key points (one per line)</label><textarea id="t-pts" maxlength="1500"></textarea>
+ <button class="btn pri" style="width:100%;margin-top:16px">Save technique</button></form>`);
+ $("#tform").onsubmit=e=>{e.preventDefault();const name=$("#t-name").value.trim();if(!name)return;
+  const t={id:"c-"+uid(),disc:UI.lib,cat:$("#t-cat").value,name,en:$("#t-pos").value.trim(),p:$("#t-pts").value.split("\n").map(x=>x.trim()).filter(Boolean)};
+  const desc=$("#t-desc").value.trim();if(desc)t.d=desc;
+  S.custom.push(t);closeSheet();save();toast("Technique added")}}
+
+let F=null;
+function sessionSheet(id){const ex=id&&S.sessions.find(s=>s.id===id);
+ F=ex?JSON.parse(JSON.stringify(ex)):{id:uid(),date:iso(new Date()),type:S.sessions[0]?sorted()[0].type:"Gi",mins:90,int:3,rounds:5,techs:[],landed:{},caught:{},notes:"",t:Date.now()};
+ if(!F.disc)F.disc=discForType(F.type)||"bjj";F._new=!ex;F._q="";drawForm()}
+function drawForm(){const ts=allTech();
+ const q=F._q.toLowerCase(),pool=ts.filter(t=>!F.techs.includes(t.id)&&(!q||t.name.toLowerCase().includes(q)||(t.en||"").toLowerCase().includes(q))).slice(0,q?40:14);
+ const opts=ts.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.disc==="judo"?" (judo)":""}</option>`).join("");
+ const cnt=(k)=>Object.entries(F[k]).map(([id,v])=>`<div class="cnt"><span>${esc(tname(id))}</span><button type="button" data-act="cdec" data-k="${k}" data-id="${esc(id)}" aria-label="Less">−</button><b>${v}</b><button type="button" data-act="cinc" data-k="${k}" data-id="${esc(id)}" aria-label="More">+</button></div>`).join("");
+ const y=$("#panel").scrollTop;
+ openSheet(`<div class="ph"><h2 class="grow">${F._new?"Log a session":"Edit session"}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <label class="f" for="s-date">Date</label><input type="date" id="s-date" value="${esc(F.date)}">
+ <label class="f">Type</label><div class="chips" style="flex-wrap:wrap">${TYPES.map(t=>`<button type="button" class="chip ${F.type===t?"on":""}" data-act="ftype" data-v="${t}">${t}</button>`).join("")}</div>
+ <label class="f">What did you train?</label><div class="seg" style="grid-template-columns:1fr 1fr 1fr">${[["bjj","BJJ"],["judo","Judo"],["both","Both"]].map(([k,n])=>`<button type="button" data-act="fdisc" data-v="${k}" class="${(F.disc||"bjj")===k?"on":""}">${n}</button>`).join("")}</div>
+ <label class="f" for="s-mins">Duration (minutes)</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="s-mins" min="0" max="600" value="${+F.mins||0}" style="max-width:110px"><div class="chips">${[60,75,90,120].map(m=>`<button type="button" class="chip ${+F.mins===m?"on":""}" data-act="fmins" data-v="${m}">${m}</button>`).join("")}</div></div>
+ <label class="f">Intensity</label><div class="int">${[1,2,3,4,5].map(n=>`<button type="button" class="${+F.int===n?"on":""}" data-act="fint" data-v="${n}" aria-label="Intensity ${n}">${n}</button>`).join("")}</div>
+ <label class="f" for="s-rounds">Rounds / randori</label><input type="number" id="s-rounds" min="0" max="50" value="${+F.rounds||0}" style="max-width:110px">
+ <label class="f" for="s-q">Techniques worked on</label>
+ <div class="pick" style="max-height:none">${F.techs.map(id=>`<button type="button" class="chip on" data-act="ftech" data-id="${esc(id)}">${esc(tname(id))} ×</button>`).join("")||`<span class="mute">None yet: tap below to add.</span>`}</div>
+ <input type="search" id="s-q" placeholder="Search BJJ and judo techniques" value="${esc(F._q)}" style="margin-top:8px">
+ <div class="pick" id="pool">${pool.map(t=>`<button type="button" class="chip" data-act="ftech" data-id="${esc(t.id)}">+ ${esc(t.name)}</button>`).join("")}</div>
+ <label class="f" for="s-land">Landed (submissions, throws, sweeps…)</label><div class="row" style="flex-wrap:nowrap"><select id="s-land"><option value="">Choose…</option>${opts}</select><button type="button" class="btn sm" data-act="cadd" data-k="landed">Add</button></div>${cnt("landed")}
+ <label class="f" for="s-caught">Got caught by</label><div class="row" style="flex-wrap:nowrap"><select id="s-caught"><option value="">Choose…</option>${opts}</select><button type="button" class="btn sm" data-act="cadd" data-k="caught">Add</button></div>${cnt("caught")}
+ <label class="f">How did it go?</label><div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-act="fsat" data-v="${n}" class="${(+F.sat||0)>=n?"on":""}" aria-label="${n} of 5">★</button>`).join("")}</div>
+ <label class="f" for="s-learned">What I learned today</label><textarea id="s-learned" placeholder="Techniques and details from class, e.g. 'knee shield half guard, keep the underhook'">${esc(F.learned||"")}</textarea>
+ <label class="f" for="s-struggle">What I struggled with</label><textarea id="s-struggle" placeholder="e.g. 'Got stuck under side control against a heavier partner'">${esc(F.struggle||"")}</textarea>
+ <p class="mute" style="font-size:13px;margin:4px 0 0">Saving with a struggle opens a coaching plan for it.</p>
+ <label class="f" for="s-notes">Other notes</label><textarea id="s-notes" placeholder="What clicked, what to fix, coach's cues…">${esc(F.notes)}</textarea>
+ ${!F._new&&F.struggle?`<button type="button" class="btn" style="width:100%;margin-top:14px" data-act="coach" data-id="${esc(F.id)}">Open coaching for this struggle</button>`:""}
+ <div class="row" style="margin-top:16px"><button type="button" class="btn pri grow" data-act="fsave">${F._new?"Save session":"Save changes"}</button>${F._new?"":`<button type="button" class="btn red" data-act="fdel">Delete</button>`}</div>`);
+ $("#panel").scrollTop=y;
+ $("#s-q").oninput=e=>{F._q=e.target.value;const q2=F._q.toLowerCase();$("#pool").innerHTML=allTech().filter(t=>!F.techs.includes(t.id)&&(!q2||t.name.toLowerCase().includes(q2)||(t.en||"").toLowerCase().includes(q2))).slice(0,q2?40:14).map(t=>`<button type="button" class="chip" data-act="ftech" data-id="${esc(t.id)}">+ ${esc(t.name)}</button>`).join("")}}
+function readForm(){if(!F)return;const g=i=>$(i);if(g("#s-date"))F.date=g("#s-date").value||F.date;if(g("#s-mins"))F.mins=Math.max(0,+g("#s-mins").value||0);if(g("#s-rounds"))F.rounds=Math.max(0,+g("#s-rounds").value||0);if(g("#s-notes"))F.notes=g("#s-notes").value;if(g("#s-learned"))F.learned=g("#s-learned").value;if(g("#s-struggle"))F.struggle=g("#s-struggle").value}
+
+/* ---------- coaching ---------- */
+let aiCtl=null;
+function topicsFor(text){const t=" "+String(text||"").toLowerCase()+" ";return COACH_TOPICS.map(x=>({x,n:x.k.filter(k=>t.includes(k)).length})).filter(o=>o.n).sort((a,b)=>b.n-a.n).map(o=>o.x).slice(0,2)}
+function chipsFor(ids){return `<div class="chips" style="flex-wrap:wrap;margin-top:8px">${ids.map(techById).filter(Boolean).map(t=>`<button class="chip" data-act="tech" data-id="${esc(t.id)}">${esc(t.name)} ›</button>`).join("")}</div>`}
+function fmtAdvice(txt){const lines=String(txt).split("\n");let h="",inl=false;const close=()=>{if(inl){h+="</ul>";inl=false}};
+ for(let l of lines){l=l.trim();if(!l||/^TECHNIQUES:/i.test(l))continue;
+  if(/^#+\s/.test(l)){close();h+=`<h3 style="font-size:20px;margin:14px 0 4px">${esc(l.replace(/^#+\s*/,""))}</h3>`}
+  else if(/^([-*•]|\d+[.)])\s/.test(l)){if(!inl){h+='<ul class="pts">';inl=true}h+=`<li>${esc(l.replace(/^([-*•]|\d+[.)])\s*/,"")).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</li>`}
+  else{close();h+=`<p style="margin:6px 0">${esc(l).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</p>`}}close();return h}
+function aiIds(txt){const m=String(txt).match(/TECHNIQUES:\s*(.+)$/im);if(!m)return[];return m[1].split(/[,\s]+/).map(x=>x.trim()).filter(x=>techById(x)).slice(0,8)}
+const DNAME={bjj:"BJJ",judo:"Judo",both:"BJJ and judo"};
+const sessDisc=s=>s.disc||discForType(s.type)||"both";
+function planHTML(x,d,heavy,label){const v=x[d];if(!v||!v.now.length)return"";
+ return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px;margin:0">${esc(x.t)}</h2>${label?`<span class="lv ${d==="judo"?"l2":"l3"}">${label}</span>`:""}</div><p>${esc(v.why)}</p>
+ <h3 style="font-size:18px">In the moment</h3><ol class="pts">${v.now.map(n=>`<li>${esc(n)}</li>`).join("")}</ol>
+ ${heavy&&v.heavy?`<div class="warn" style="border-color:var(--mat);background:var(--soft)"><b>Against a heavier partner:</b> ${esc(v.heavy)}</div>`:""}
+ ${v.drills.length?`<h3 style="font-size:18px">Drills for next class</h3><ul class="pts">${v.drills.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
+ <h3 style="font-size:18px;margin-top:10px">Study in 3D</h3>${chipsFor(v.ids)}</div>`}
+function coachSheet(id){const s=S.sessions.find(x=>x.id===id);if(!s)return;const d=sessDisc(s);
+ const tp=topicsFor(s.struggle+" "+(s.notes||""));const heavy=HEAVY_KEYS.some(k=>(s.struggle||"").toLowerCase().includes(k));
+ const stale=s.advice&&s.adviceDisc&&s.adviceDisc!==d;
+ const plans=tp.length?tp.map(x=>d==="both"?planHTML(x,"bjj",heavy,"BJJ")+planHTML(x,"judo",heavy,"Judo"):planHTML(x,d,heavy,"")).join(""):`<div class="card mute">No quick plan matches these words yet; use the personalised advice above.</div>`;
+ openSheet(`<div class="ph"><div class="grow"><div class="mute">${esc(fmtD(s.date))} · ${esc(s.type)}</div><h2>Coaching</h2></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <label class="f" style="margin-top:4px">Advice for</label><div class="seg" style="grid-template-columns:1fr 1fr 1fr">${[["bjj","BJJ"],["judo","Judo"],["both","Both"]].map(([k,n])=>`<button data-act="coachdisc" data-id="${esc(id)}" data-v="${k}" class="${d===k?"on":""}">${n}</button>`).join("")}</div>
+ <div class="card" style="border-left:6px solid var(--red)"><div class="mute">You struggled with</div><b>${esc(s.struggle)}</b>${s.learned?`<div class="mute" style="margin-top:6px">You learned: ${esc(s.learned)}</div>`:""}</div>
+ <div class="card"><h2 style="font-size:22px">Personalised ${esc(DNAME[d])} advice from Claude</h2><div id="aiout">${s.advice&&!stale?fmtAdvice(s.advice)+chipsFor(aiIds(s.advice)):stale?`<p class="mute">Your saved advice was written for ${esc(DNAME[s.adviceDisc])}. Ask again for ${esc(DNAME[d])} advice.</p>`:`<p class="mute">Claude reads your struggle, your notes, your grades and weight, and writes a ${esc(DNAME[d])} plan with techniques from your library.</p>`}</div>
+ <div class="row" style="margin-top:10px"><button class="btn pri" data-act="askai" data-id="${esc(id)}" id="aibtn">${s.advice&&!stale?"Ask again":"Get personalised advice"}</button><button class="btn" data-act="stopai" id="aistop" style="display:none">Stop</button></div><p class="mute" style="font-size:13px;margin:8px 0 0" id="ainote">Uses your own Claude account. The first time, you'll be asked to allow it.</p></div>
+ ${plans}
+ <p class="mute" style="font-size:13px">Coaching is a study aid: check details with your coach, and stop if anything hurts.</p>`)}
+async function askAI(id){const s=S.sessions.find(x=>x.id===id);if(!s)return;const out=$("#aiout"),btn=$("#aibtn"),stop=$("#aistop"),note=$("#ainote");const d=sessDisc(s);
+ let sample=null;try{sample=window.claude&&claude.use?await claude.use("sample"):null}catch(e){}
+ if(!sample){note.textContent="Personalised advice isn't available in this view. Use the quick plan below.";btn.style.display="none";return}
+ const p=S.profile;const recent=sorted().filter(x=>x.struggle&&x.id!==id&&(d==="both"||sessDisc(x)===d||sessDisc(x)==="both")).slice(0,4).map(x=>`- ${x.date} (${x.type}): ${x.struggle}`).join("\n")||"none";
+ const lib=allTech().filter(t=>d==="both"||t.disc===d).map(t=>`${t.id}: ${t.name} (${t.disc}${t.lv?", "+LVN[t.lv]:""})`).join("\n");
+ const focus=d==="judo"?`This was a JUDO session. Give judo advice only: judo terminology (tori/uke, kumi-kata, kuzushi, ne-waza, osaekomi), current IJF competition rules (e.g. pins score yuko at 5s, waza-ari at 10s, ippon at 20s; turning to the front breaks a hold; leg locks are banned; the referee calls matte when ne-waza stalls). Do not recommend BJJ-only ideas such as recovering guard as the main goal, leg locks or guard pulling.`
+  :d==="bjj"?`This was a BJJ session. Give Brazilian jiu-jitsu advice only: BJJ positions, guard retention, escapes and IBJJF-style rules (points for positions, no stalling-matte, turtling exposes the back). Don't use judo-specific rule advice.`
+  :`The student trained BOTH judo and BJJ. Give advice for each separately where they differ (rules, goals, what's safe), under the sub-headings "In BJJ" and "In judo" inside each section where relevant.`;
+ const prompt=`You are an experienced coach holding black belts in both Brazilian jiu-jitsu and judo. A student logged a training session and described what they struggled with. Give practical, safe, specific advice they can use in their next class.
+
+${focus}
+
+Student: BJJ ${p.belt} belt${+p.stripes?` with ${p.stripes} stripe(s)`:""}; judo grade: ${p.dan||"not given"}; body weight: ${p.weight?p.weight+" kg":"not given"}. They train judo and BJJ about 8 sessions a week plus strength work.
+Session: ${s.date}, ${s.type} (${DNAME[d]}), ${s.mins||"?"} min, intensity ${s.int||"?"}/5.
+What they learned: ${s.learned||"—"}
+What they struggled with: ${s.struggle}
+Other notes: ${s.notes||"—"}
+Other recent struggles:
+${recent}
+
+Write for a phone screen, under ${d==="both"?420:320} words, plain text with exactly these headings, each starting with "## ":
+## Why it's happening
+## What to do in the moment
+(numbered steps)
+## Drills for your next class
+## Mindset
+Use "- " for bullets. Be concrete about body position (frames, hips, head, grips). If size or weight matters, address it. No medical claims.
+Last line: TECHNIQUES: 3 to 6 ids from this library that best match, comma-separated, ids only.
+
+Library (id: name):
+${lib}`;
+ aiCtl=new AbortController();btn.disabled=true;stop.style.display="";out.innerHTML='<p class="mute">Thinking…</p>';note.textContent="";
+ try{const {text,truncated}=await sample(prompt,{signal:aiCtl.signal,cache:false,onText:({text})=>{out.innerHTML=fmtAdvice(text)}});
+  out.innerHTML=fmtAdvice(text)+chipsFor(aiIds(text));s.advice=text;s.adviceDisc=d;persist();if(truncated)note.textContent="The answer was cut short.";btn.textContent="Ask again"}
+ catch(e){const c=e&&e.code;if(e&&e.text)out.innerHTML=fmtAdvice(e.text);
+  if(c==="cancelled"){note.textContent="Stopped."}
+  else if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){note.textContent="Personalised advice isn't allowed here. Use the quick plan below.";btn.style.display="none";if(!e.text)out.innerHTML=""}
+  else if(c==="rate_limited")note.textContent="Too many requests right now. Try again in a little while.";
+  else if(c==="refused")note.textContent="Claude couldn't answer this one. Try rewording the struggle.";
+  else note.textContent="Something went wrong. Try again."}
+ finally{btn.disabled=false;stop.style.display="none";aiCtl=null}}
+
+/* ---------- sample data ---------- */
+function sample(){const ids=["armbar","triangle","kimura","scissor","kneeslice","upa","rnc","j-seoinage","j-osotogari","j-ouchigari","j-kesa","j-okurierijime","j-tr-turtle","j-uchimata"];
+ let r=7;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};const out=[];const m0=monday(new Date());
+ for(let w=9;w>=0;w--)for(const d of[0,2,4]){if(rnd()<.2)continue;const day=addDays(m0,-7*w+d);if(day>new Date())continue;
+  const type=d===2?(rnd()<.5?"Judo":"Randori"):rnd()<.6?"Gi":"No-gi";const techs=[ids[Math.floor(rnd()*ids.length)],ids[Math.floor(rnd()*ids.length)]].filter((x,i,a)=>a.indexOf(x)===i);
+  const landed={},caught={};if(rnd()<.6)landed[["armbar","triangle","rnc","j-seoinage","j-osotogari"][Math.floor(rnd()*5)]]=1+Math.floor(rnd()*2);if(rnd()<.5)caught[["guillotine","rnc","j-uchimata","kimura"][Math.floor(rnd()*4)]]=1;
+  out.push({id:uid(),date:iso(day),type,mins:[60,75,90,120][Math.floor(rnd()*4)],int:2+Math.floor(rnd()*4),rounds:3+Math.floor(rnd()*5),techs,landed,caught,notes:"",sample:true,t:Date.now()})}
+ S.sessions.push(...out);for(const id of["triangle","j-seoinage"])S.tech[id]={...(S.tech[id]||{}),s:"drilling"};for(const id of["kneeslice","j-okurierijime"])S.tech[id]={...(S.tech[id]||{}),s:"learning"};
+ save();toast("Sample data loaded. Remove it any time in Profile")}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
+ switch(a){
+ case "new":sessionSheet();break;
+ case "edit":sessionSheet(id);break;
+ case "close":closeSheet();break;
+ case "tech":techSheet(id);break;
+ case "lib":UI.lib=v;UI.cat="all";UI.lv=0;render();break;
+ case "cat":UI.cat=v;render();break;
+ case "range":UI.range=+v;render();break;
+ case "addtech":addTechSheet();break;
+ case "status":S.tech[id]={...(S.tech[id]||{}),s:v};persist();document.querySelectorAll("#stchips .chip").forEach(c=>c.classList.toggle("on",c.dataset.v===v));render();break;
+ case "reps":{const o={...(S.tech[id]||{})};o.reps=Math.max(0,(+o.reps||0)+(+v));S.tech[id]=o;persist();$("#reps").textContent=o.reps;break}
+ case "rate":{S.tech[id]={...(S.tech[id]||{}),rate:+v};persist();document.querySelectorAll("#stars button").forEach(c=>c.classList.toggle("on",+c.dataset.v<=+v));break}
+ case "v3":if(V3){if(v==="play"){const p=V3.toggle();b.textContent=p?"❚❚":"▶"}else if(v==="prev")V3.step(-1);else if(v==="next")V3.step(1);else if(v==="slow"){const on=!b.classList.contains("on");b.classList.toggle("on",on);V3.setSpeed(on?.5:1)}else V3.view(v);if(["prev","next"].includes(v))$("#v3play").textContent="▶"}break;
+ case "v3step":if(V3){V3.goStep(+v);$("#v3play").textContent="▶"}break;
+ case "ltab":UI.learn=v;render();break;
+ case "awd":UI.awd=v;render();break;
+ case "promo":promoSheet(v,id);break;
+ case "pbelt":readPromo();window._P.P.belt=v;if(!["white","blue","purple","brown","black"].includes(v))window._P.P.stripes=0;else if(+window._P.P.stripes>(v==="black"?6:4))window._P.P.stripes=0;drawPromo();break;
+ case "pstr":readPromo();window._P.P.stripes=+v;drawPromo();break;
+ case "pgrade":readPromo();window._P.P.grade=v;drawPromo();break;
+ case "psave":{readPromo();const{d,P}=window._P;S.ranks=S.ranks||{bjj:[],judo:[]};const L=S.ranks[d]=S.ranks[d]||[];const i=L.findIndex(x=>x.id===P.id);if(i>=0)L[i]=P;else L.push(P);syncProfile();closeSheet();save();toast(d==="bjj"?"Belt saved. Congratulations!":"Grading saved. Congratulations!");break}
+ case "pdel":{const{d,P}=window._P;const L=S.ranks[d];const i=L.findIndex(x=>x.id===P.id);if(i<0)break;const old=L[i];L.splice(i,1);syncProfile();closeSheet();save();toast("Promotion deleted",()=>{L.push(old);syncProfile();save()});break}
+ case "medal":{if(id)medalSheet(null,id);else medalSheet(v||UI.awd);break}
+ case "mplace":readMedal();window._M.M.place=v;drawMedal();break;
+ case "mgi":readMedal();window._M.M.gi=v;drawMedal();break;
+ case "msave":{readMedal();const M=window._M.M;S.medals=S.medals||[];const i=S.medals.findIndex(x=>x.id===M.id);if(i>=0)S.medals[i]=M;else S.medals.push(M);closeSheet();save();toast(i>=0?"Medal updated":"Added to your trophy room!");break}
+ case "mdel":{const M=window._M.M;const i=S.medals.findIndex(x=>x.id===M.id);if(i<0)break;const old=S.medals[i];S.medals.splice(i,1);closeSheet();save();toast("Medal deleted",()=>{S.medals.push(old);save()});break}
+ case "lvf":UI.lv=+v;render();break;
+ case "set":setSheet(+v);break;
+ case "quiz":Q=makeQuiz(+v);quizSheet();break;
+ case "qa":{if(Q.ans!=null)break;Q.ans=+v;if(Q.qs[Q.n].o[Q.ans]===Q.qs[Q.n].a)Q.score++;quizSheet();break}
+ case "qnext":Q.n++;Q.ans=null;quizSheet();break;
+ case "logstr":{sessionSheet();F.type="Strength";F.mins=60;drawForm();break}
+ case "fsat":readForm();F.sat=+v;drawForm();break;
+ case "deltech":{const t=S.custom.find(x=>x.id===id),i=S.custom.indexOf(t);S.custom.splice(i,1);closeSheet();save();toast("Technique deleted",()=>{S.custom.splice(i,0,t);save()});break}
+ case "ftype":readForm();F.type=v;{const d=discForType(v);if(d)F.disc=d}drawForm();break;
+ case "fdisc":readForm();F.disc=v;drawForm();break;
+ case "coachdisc":{const s2=S.sessions.find(x=>x.id===id);if(s2){s2.disc=v;persist();coachSheet(id)}break}
+ case "fmins":readForm();F.mins=+v;drawForm();break;
+ case "fint":readForm();F.int=+v;drawForm();break;
+ case "ftech":readForm();F.techs.includes(id)?F.techs=F.techs.filter(x=>x!==id):F.techs.push(id);drawForm();break;
+ case "cadd":{readForm();const k=b.dataset.k,sel=$(k==="landed"?"#s-land":"#s-caught").value;if(sel){F[k][sel]=(F[k][sel]||0)+1;drawForm()}break}
+ case "cinc":readForm();F[b.dataset.k][id]++;drawForm();break;
+ case "cdec":readForm();if(--F[b.dataset.k][id]<=0)delete F[b.dataset.k][id];drawForm();break;
+ case "fsave":{readForm();const s={...F};const old=S.sessions.find(x=>x.id===s.id);if(old&&old.struggle!==s.struggle)delete s.advice;delete s._new;delete s._q;const i=S.sessions.findIndex(x=>x.id===s.id);if(i>=0)S.sessions[i]=s;else S.sessions.push(s);const isNew=F._new;closeSheet();save();toast(isNew?"Session logged. Great work!":"Session updated");if(s.struggle&&s.struggle.trim()&&(!old||old.struggle!==s.struggle))coachSheet(s.id);break}
+ case "coach":coachSheet(id);break;
+ case "askai":askAI(id);break;
+ case "stopai":if(aiCtl)aiCtl.abort();break;
+ case "fdel":{const i=S.sessions.findIndex(x=>x.id===F.id);if(i<0)break;const s=S.sessions[i];S.sessions.splice(i,1);closeSheet();save();toast("Session deleted",()=>{S.sessions.push(s);save()});break}
+ case "sample":sample();break;
+ case "unsample":{const keep=S.sessions.filter(s=>!s.sample),old=S.sessions;S.sessions=keep;save();toast("Sample sessions removed",()=>{S.sessions=old;save()});break}
+ case "belt":S.profile.belt=v;save();break;
+ case "stripes":S.profile.stripes=+v;save();break;
+ case "copy":try{await navigator.clipboard.writeText(JSON.stringify(S));toast("Backup copied. Paste it somewhere safe")}catch(err){openSheet(`<div class="ph"><h2 class="grow">Your backup</h2><button class="x" data-act="close" aria-label="Close">×</button></div><p class="mute">Copy this text and keep it somewhere safe.</p><textarea style="min-height:240px" readonly>${esc(JSON.stringify(S))}</textarea>`)}break;
+ case "import":{try{const d=JSON.parse($("#imp").value);if(!d||!Array.isArray(d.sessions))throw 0;const old=S;S=Object.assign(blank(),d);save();toast("Backup restored",()=>{S=old;save()})}catch(err){toast("That doesn't look like a Judo-Jitsu Coach backup")}break}
+ case "wipe":{const old=S;S=blank();save();toast("All data deleted",()=>{S=old;save()});break}
+ }});
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.id==="q"){UI.q=t.value;$("#liblist").innerHTML=libList()}
+ else if(t.id==="tnote"){const id=t.dataset.id;S.tech[id]={...(S.tech[id]||{}),note:t.value};clearTimeout(t._t);t._t=setTimeout(persist,600)}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.p){S.profile[t.dataset.p]=t.dataset.p==="goal"?Math.max(1,Math.min(14,+t.value||3)):t.value;persist();if(t.dataset.p==="puStart")render()}});
+
+/* ---------- router ---------- */
+const VIEWS={home:["Judo-Jitsu Coach",home],log:["Training log",logView],learn:["Learn",learn],library:["Learn",learn],strength:["Strength",strength],awards:["Awards",awards],stats:["Your stats",stats],profile:["Profile",profile]};
+function route(){const r=(location.hash||"#home").slice(1);return VIEWS[r]?r:"home"}
+function render(){const r=route(),[t,fn]=VIEWS[r];$("#title").textContent=t;
+ const ae=document.activeElement,keep=ae&&ae.id&&$("#main").contains(ae)?ae.id:null;
+ $("#main").innerHTML=fn();document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("on",a.dataset.r===(r==="library"?"learn":r)));
+ $("#fab").style.display=r==="home"||r==="log"?"":"none";
+ if(keep&&$("#"+keep)){const el=$("#"+keep);el.focus();if(el.setSelectionRange&&el.type!=="number"&&el.type!=="date")try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
+window.addEventListener("hashchange",()=>{render();scrollTo(0,0)});
+render();
+}
+</script><script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script></body></html>
