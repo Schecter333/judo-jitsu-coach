@@ -24,6 +24,8 @@ const fix=(t,a,b)=>{if(!t)return;for(const k of Object.keys(t)){const v=t[k];if(
 fix(jd("j-kamishiho"),"or from side control","or from yoko-shiho-gatame");
 fix(jd("j-morotegari"),"Land in side control or yoko-shiho-gatame.","Land in yoko-shiho-gatame.");
 
+set(jd,"j-tomoenage",{n:"Keep the sleeve, sit up and turn straight into yoko-shiho-gatame. Experienced players can roll through into tate-shiho-gatame or keep the arm for juji-gatame."});
+set(jd,"j-sumigaeshi",{n:"Keep the grips, sit up and pin with yoko-shiho-gatame or kesa-gatame; experienced players roll through into tate-shiho-gatame."});
 /* ---------- paths, competition tips, coach and links ---------- */
 for(const s of PATHS.bjj){s.ids=s.ids.filter(i=>!i.startsWith("j-"))}
 const p1=PATHS.bjj.find(s=>s.ids.includes("doubleleg"));if(p1)p1.ids.unshift("breakfall");
@@ -114,6 +116,11 @@ M["clockchoke"]=rl("j-okurierijime",[["Grip",["Deep thumb-in grip on the far col
 M["osoto"]=rl("j-osotogari",[["Clinch",["Sleeve grip","Collar grip"]],["Off-balance",["Pull them onto one heel","Weight on this heel"]],["Step",["Step deep beside their foot"]],["Swing",["Leg behind their thigh"]],["Trip",["Sweep the leg, chest drives forward"]],["Land",["They land on their back","Keep the sleeve: follow to side control"]]]);
 M["breakfall"]=rl("j-ukemi",[["Back breakfall",["Tuck the chin"]],["Back breakfall",["Sit low, close to the heels"]],["Back breakfall",["Slap the mat at about 45°","Round the back"]],["Side breakfall",[]],["Side breakfall",["One arm slaps, side down","Legs apart, not crossed"]],["Forward breakfall",[]],["Forward breakfall",["Land on forearms and palms","Head turned, knees off the mat"]]]);
 
+// judo cards get their own judo-worded demos instead of the BJJ ones
+M["j-morotegari"]=rl("doubleleg",[["Kumikata",["Uke upright, square stance"]],["Lower the hips",["Drop the hips, back straight"]],["Entry",["Deep step between uke's feet","Head outside, on uke's chest"]],["Drive",["Back foot steps up, drive forward"]],["Reap",["Both hands reap behind uke's knees"]],["Into ne-waza",["Land in yoko-shiho-gatame"]]]);
+M["j-kuchikitaoshi"]=rl("singleleg",[["Entry",["Head close to uke's chest"]],["Lift the leg",["One hand scoops behind uke's knee"]],["Finish",["Drive forward and down: uke falls back"]]]);
+M["j-kibisugaeshi"]=rl("anklepick",[["Kuzushi",["Pull uke's head forward and down"]],["Heel grip",["Hand cups the heel of uke's front foot"]],["Finish",["Push uke back over the trapped heel"]]]);
+for(const id of["j-morotegari","j-kuchikitaoshi","j-kibisugaeshi"])delete AL[id];
 const W=(x,z,y)=>[x,y??.08,z];
 const S0=()=>({p:[0,.98,0],r:[0,0,0],ln:6,sd:0,tw:0,hd:0,fl:W(.16,-.05),fr:W(-.16,.05),hl:{c:[-.25,-.55,.15]},hr:{c:[.25,-.55,.15]},kp:[0,0,1],epL:null,epR:null,fyl:null,fyr:null});
 const solo=(keys,start,o)=>Object.assign({solo:true,start:{tori:Object.assign(S0(),start||{})},keys,cam:[75,18,4.4],tgt:[0,.5,.4]},o||{});

@@ -73,7 +73,7 @@ function ne(kind,rot,off,from){if(!kind)return[];const g=G[kind];if(!g)return[];
  const k1=xfKey({d:1.1,step:"Into ne-waza",cap:"n",tori:g.tori,uke:g.uke,lab:g.lab},rot,off);const st=stepAround(from,k1.tori);return st?[st,k1]:[k1]}
 
 function turnIn(o){o=Object.assign({hip:.74,gap:.2,arm:"seoi",leg:null,back:false,fall:[0,-.85],peak:1.45,ne:"kesa",kz:[.15,.12,-.45]},o);
- const tHR={seoi:"uke.lapelL",ippon:"uke.shoulderR",waist:"uke.beltBack",neck:"uke.neckBack",std:"uke.lapelL",sleeves:"uke.sleeveL",belt:"uke.beltBack",wrap:{c:[.18,-.32,.32]}}[o.arm];
+ const tHR={seoi:{c:[.2,.08,.02]},ippon:"uke.shoulderR",waist:"uke.beltBack",neck:"uke.neckBack",std:{c:[.3,.04,.1]},sleeves:"uke.sleeveL",belt:"uke.beltBack",wrap:{c:[.18,-.32,.32]}}[o.arm];
  const armLab={seoi:"Forearm under uke's armpit",ippon:"Arm hooked under uke's arm",waist:"Arm around the waist",neck:"Arm around the neck",std:"Lapel hand lifts up and in",sleeves:"Push uke's sleeve high",belt:"Lift by the belt",wrap:"Wrap uke's arm, release the lapel"}[o.arm];
  const epR=["seoi","ippon"].includes(o.arm)?[.3,1,-.2]:null;
  const ukeLin=o.arm==="sleeves"?{hl:{c:[-.12,.55,.1]}}:{hl:"tori.back"};
@@ -94,7 +94,7 @@ function turnIn(o){o=Object.assign({hip:.74,gap:.2,arm:"seoi",leg:null,back:fals
  const L=o.leg&&legK[o.leg];
  keys.push({d:.8,step:"Kake",cap:"p",tori:Object.assign({ln:38,tw:-20,hl:{c:[-.35,-.25,.25]}},L?L.tori:{}),uke:{p:[o.leg==="block"?.2:0.06,1.12,.16],r:[180,68,-6],...LEGS},arr:[{p:"uke.pelvis",v:[o.fall[0]*.4,.25,-.5]}],
   lab:[L?{at:L.at,t:L.t}:{at:"tori.kneeR",t:"Straighten the legs and turn"},{at:"tori.handL",t:"Hikite pulls to your hip"}]});
- keys.push({d:.75,step:"Throw",cap:"p",tori:Object.assign({ln:55,tw:-35},o.wrapFall?{p:[0,.55,0],r:[180,45,25]}:{}),uke:{p:[.12,Math.min(o.peak,1.22),-.08],r:[180,128,-10],fl:{l:[-.09,-.86,.18]},fr:{l:[.09,-.86,.18]}}});
+ keys.push({d:.75,step:"Throw",cap:"p",tori:Object.assign({ln:55,tw:-35},o.wrapFall?{p:[0,.55,0],r:[180,45,25]}:{}),uke:{p:[.12,Math.min(o.peak,1.22),-.08],r:[180,128,-10],fl:{l:[-.09,-.86,.18]},fr:{l:[.09,-.86,.18]},hr:{c:[.3,.15,.4]},hl:{c:[-.45,-.1,.2]}}});
  keys.push({d:.6,step:"Throw",cap:"p",tori:{ln:42,tw:-25},uke:{p:[.08,.72,-.48],r:[180,200,-6]}});
  keys.push({d:.8,step:"Landing",cap:"m",tori:o.wrapFall?{p:[o.fall[0]+.25,.25,-.25],r:[180,80,30],ln:10,tw:0,fl:W(.1,.35),fr:W(-.1,.45)}:{p:[0,.92,.12],r:[180,0,0],ln:25,tw:-10,fl:W(-.16,.3),fr:W(.16,.05),kp:[0,0,1],hl:"uke.sleeveR"},
   uke:{p:[o.fall[0],.15,o.fall[1]],r:[180,265,0],fl:{l:[-.14,-.88,.12]},fr:{l:[.14,-.88,.12]},hr:{c:[.25,.2,.4]},hl:{c:[-.55,-.2,0]}},
@@ -132,10 +132,11 @@ function sacrifice(o){o=Object.assign({ne:"tateshiho"},o);
  const keys=[GRIP,
   {d:.9,step:"Kuzushi",cap:"k",tori:{p:[0,.98,-.42],ln:-4},uke:{p:[0,1,.36],r:[180,14,0]},arr:[{p:"uke.chest",v:o.kz||[0,.1,-.45]}],lab:[{at:"tori.handL",t:"Draw uke forward"}]},
   {d:.6,step:"Tai-sabaki",cap:"s",tori:o.entry,lab:[{at:o.entryAt||"tori.footL",t:o.entryT}]},
-  {d:.6,step:"Kake",cap:"p",tori:o.drop,uke:o.ukeDrop||{p:[0,.95,.1],r:[180,35,0]},lab:[{at:o.dropAt||"tori.footR",t:o.dropT}]},
-  {d:.6,step:"Throw",cap:"p",tori:o.roll||{},uke:o.ukeAir||{p:[0,1.2,-.4],r:[180,130,0],...LEGS},arr:[{p:"uke.pelvis",v:o.airV||[0,.1,-.5]}]},
+  {d:.6,step:"Kake",cap:"p",tori:o.drop,uke:o.ukeDrop||{p:[0,1.0,.22],r:[180,35,0]},lab:[{at:o.dropAt||"tori.footR",t:o.dropT}]},
+  {d:.6,step:"Throw",cap:"p",tori:o.roll||{},uke:o.ukeAir||{p:[0,1.32,-.45],r:[180,130,0],...LEGS},arr:[{p:"uke.pelvis",v:o.airV||[0,.1,-.5]}]},
   {d:.7,step:"Landing",cap:"m",tori:o.end||{},uke:{p:o.land||[0,.15,-1.3],r:[180,o.landPitch??265,0],fl:{l:[-.14,-.88,.1]},fr:{l:[.14,-.88,.1]},hr:{c:[.3,.2,.35]},hl:{c:[-.55,-.2,0]}},lab:[{at:"uke.handL",t:"Uke breakfalls"}]}];
- if(o.neK)keys.push(o.neK);
+ if(o.neK){if(o.rollOver){const z=o.land[2];keys.push({d:.9,step:o.neK.step,cap:"n",tori:{p:[.05,.3,-.1],r:[0,-25,0],ln:25,hd:0,fl:W(.15,.35),fr:W(-.12,.4),hl:"uke.sleeveR",hr:{c:[.25,-.45,.2]},kp:[0,0,1]},lab:[{at:"tori.handL",t:"Keep the sleeve and sit up"}]},
+   {d:1,step:o.neK.step,cap:"n",tori:{p:[.35,.5,z*.55],r:[-70,35,0],ln:15,fl:W(.55,z*.55+.35,.06),fr:W(.75,z*.55+.05,.06),kp:[0,-.6,1],hl:"uke.sleeveR",hr:{c:[.25,-.4,.3]}},lab:[{at:"tori.kneeL",t:"Turn on your knees towards uke"}]})}keys.push(o.neK)}
  return{start:startStand(),keys,cam:[60,16,5],tgt:[0,.5,-.2]}}
 
 /* ---------- specific judo throws ---------- */
@@ -211,13 +212,13 @@ const J={
    reap:{ln:35},reapT:"Drive your chest into uke",fall:[.3,.95]}),
  "j-tomoenage":()=>sacrifice({entry:{p:[0,.9,-.05],fl:W(.0,.15)},entryT:"Step deep between uke's feet",
    drop:{p:[0,.2,.0],r:[0,-40,0],ln:20,fl:W(.15,-.35),fr:{m:"uke.belly"},kp:[0,.5,1],hl:"uke.sleeveR",hr:"uke.lapelL"},dropT:"Sit close to your heel; foot on uke's belt",
-   ukeDrop:{p:[0,.95,.05],r:[180,40,0]},roll:{p:[0,.15,.0],r:[0,-90,0],fr:{l:[.05,.3,.1]},ln:0},ukeAir:{p:[0,1.15,-.5],r:[180,140,0],...LEGS},airV:[0,.1,-.6],
+   ukeDrop:{p:[0,1.0,.22],r:[180,40,0]},roll:{p:[0,.15,.0],r:[0,-90,0],fr:{l:[.05,.3,.1]},ln:0},rollOver:true,ukeAir:{p:[0,1.3,-.5],r:[180,140,0],...LEGS},airV:[0,.1,-.6],
    land:[0,.15,-1.15],end:{p:[0,.15,-.05],fr:{l:[.12,-.88,.1]},fl:{l:[-.12,-.88,.1]}},
-   neK:xfKey({d:1.1,step:"Into ne-waza",cap:"n",tori:G.tateshiho.tori,uke:G.tateshiho.uke,lab:G.tateshiho.lab},true,[0,-1.15])}),
+   neK:xfKey({d:1.1,step:"Into ne-waza",cap:"n",tori:G.yokoshiho.tori,uke:G.yokoshiho.uke,lab:G.yokoshiho.lab},true,[0,-1.15])}),
  "j-sumigaeshi":()=>sacrifice({entry:{p:[0,.85,-.15],ln:20,hr:"uke.back"},entryT:"Arm over uke's back",
    drop:{p:[0,.25,-.05],r:[0,-45,0],ln:15,fr:{m:"uke.kneeL",o:[0,0,.08]},fl:W(.15,-.4),kp:[0,.5,1]},dropT:"Instep hooks behind uke's knee",
-   roll:{p:[0,.15,-.05],r:[0,-90,0],fr:{l:[.05,.2,.25]}},land:[0,.15,-1.2],
-   neK:xfKey({d:1.1,step:"Into ne-waza",cap:"n",tori:G.tateshiho.tori,uke:G.tateshiho.uke,lab:G.tateshiho.lab},true,[0,-1.2])}),
+   roll:{p:[0,.15,-.05],r:[0,-90,0],fr:{l:[.05,.2,.25]}},rollOver:true,land:[0,.15,-1.2],
+   neK:xfKey({d:1.1,step:"Into ne-waza",cap:"n",tori:G.yokoshiho.tori,uke:G.yokoshiho.uke,lab:G.yokoshiho.lab},true,[0,-1.2])}),
  "j-uranage":()=>sacrifice({kz:[0,.3,0],entry:{p:[.15,.85,.25],r:[180,0,0],fl:W(.35,.25),fr:W(0,.5),hl:"uke.waistL",hr:"uke.belt",ln:-5},entryAt:"tori.pelvis",entryT:"Step behind uke, hips low",
    drop:{p:[.15,.75,.3],ln:-25},dropT:"Lift uke onto your chest",dropAt:"tori.chest",ukeDrop:{p:[.1,1.35,.2],r:[180,-20,0],...LEGS},
    roll:{p:[.15,.2,.6],r:[180,-85,0],ln:0},ukeAir:{p:[.15,1.1,.95],r:[180,-130,0],...LEGS},airV:[0,.1,.5],
