@@ -122,23 +122,23 @@ const KN={p:[0,.62,0],ln:20,fl:W(.15,-.42,.06),fr:W(-.15,-.42,.06),kp:[0,-.5,1]}
 M["fwdroll"]=()=>solo([
  {d:1,step:"Kneel",lab:[{at:"tori.handR",t:"Lead arm curved like a wheel"}],tori:{hr:W(-.12,.45,.05),hl:W(.18,.4,.05)}},
  {d:1.1,step:"Tuck",tori:{p:[0,.62,.2],r:[0,70,-15],hd:-30,...TL,hr:W(-.1,.55,.05),hl:W(.2,.5,.05)},lab:[{at:"tori.head",t:"Chin tucked, look under the opposite armpit"}]},
- {d:1.2,step:"Shoulder down",tori:{p:[.02,.6,.5],r:[0,140,-20],...TL,...TH},lab:[{at:"tori.shoulderR",t:"Shoulder touches first, never the head"}]},
- {d:1.2,step:"Across the back",tori:{p:[.04,.32,.85],r:[0,220,-20],...TL,...TH},lab:[{at:"tori.back",t:"Roll diagonally across the back"}]},
- {d:1.1,step:"To the hip",tori:{p:[.04,.25,1.1],r:[0,290,-10],...TL,...TH},lab:[{at:"tori.pelvis",t:"Finish on the opposite hip"}]},
+ {d:1.2,step:"Shoulder down",tori:{p:[.02,.48,.5],r:[0,140,-20],ln:32,hd:-30,...TL,...TH},lab:[{at:"tori.shoulderR",t:"Shoulder touches first, never the head"}]},
+ {d:1.2,step:"Across the back",tori:{p:[.04,.3,.85],r:[0,220,-20],ln:32,...TL,...TH},lab:[{at:"tori.back",t:"Roll diagonally across the back"}]},
+ {d:1.1,step:"To the hip",tori:{p:[.04,.25,1.1],r:[0,290,-10],ln:25,...TL,...TH},lab:[{at:"tori.pelvis",t:"Finish on the opposite hip"}]},
  {d:1.1,step:"Come up",tori:{p:[0,.62,1.3],r:[0,375,0],ln:20,fl:W(.15,.88,.06),fr:W(-.15,.88,.06),kp:[0,-.5,1],hl:{c:[-.25,-.5,.25]},hr:{c:[.25,-.5,.25]},hd:0},lab:[{at:"tori.kneeL",t:"Up on the knees, facing forward"}]}],KN);
 M["backroll"]=()=>solo([
  {d:1,step:"Squat",tori:{p:[0,.5,0],r:[0,20,0],ln:25,fl:W(.15,.15),fr:W(-.15,.15),kp:[0,.3,1]},lab:[{at:"tori.pelvis",t:"Sit down close to the heels"}]},
  {d:1.1,step:"Sit and round",tori:{p:[0,.2,-.15],r:[0,-40,0],hd:-25,...TL,...TH},lab:[{at:"tori.back",t:"Round the back, chin tucked"}]},
- {d:1.2,step:"Onto the back",tori:{p:[0,.25,-.45],r:[0,-110,12],...TL,...TH},lab:[{at:"tori.head",t:"Turn the head to one side"}]},
- {d:1.2,step:"Over the shoulder",tori:{p:[-.03,.42,-.75],r:[0,-165,28],...TL,...TH},lab:[{at:"tori.shoulderL",t:"Over the shoulder, hands push the mat"}]},
+ {d:1.2,step:"Onto the back",tori:{p:[0,.25,-.45],r:[0,-110,12],ln:30,...TL,...TH},lab:[{at:"tori.head",t:"Turn the head to one side"}]},
+ {d:1.2,step:"Over the shoulder",tori:{p:[-.03,.36,-.75],r:[0,-165,28],ln:32,...TL,...TH},lab:[{at:"tori.shoulderL",t:"Over the shoulder, hands push the mat"}]},
  {d:1.2,step:"Knees down",tori:{p:[0,.62,-1.05],r:[0,-340,0],ln:20,fl:W(.15,-1.47,.06),fr:W(-.15,-1.47,.06),kp:[0,-.5,1],hl:{c:[-.25,-.5,.25]},hr:{c:[.25,-.5,.25]},hd:0},lab:[{at:"tori.kneeL",t:"Land on the knees, facing the same way"}]}],
  {},{tgt:[0,.5,-.4]});
 M["granby"]=()=>solo([
  {d:1,step:"Turtle",lab:[{at:"tori.back",t:"Turtle: elbows to knees"}]},
  {d:1.1,step:"Shoulder down",tori:{p:[.05,.55,.1],r:[0,110,-35],hd:-20,...TL},lab:[{at:"tori.shoulderR",t:"Plant the shoulder, head turned away"}]},
- {d:1.2,step:"Hips over",tori:{p:[.15,.48,.1],r:[-60,150,-40],...TL,...TH},lab:[{at:"tori.pelvis",t:"Walk the hips over the top, knees tight"}]},
- {d:1.2,step:"Across the back",tori:{p:[.3,.35,.05],r:[-130,220,-20],...TL,...TH},lab:[{at:"tori.back",t:"Across the upper back, not the neck"}]},
- {d:1.2,step:"Guard",tori:{p:[.35,.16,0],r:[-180,270,0],hd:20,fl:{l:[.15,-.45,.35]},fr:{l:[-.15,-.45,.35]},hl:{c:[-.2,-.3,.3]},hr:{c:[.2,-.3,.3]}},lab:[{at:"tori.footL",t:"On your back, legs between you and them"}]}],
+ {d:1.2,step:"Hips over",tori:{p:[.15,.42,.1],r:[-60,150,-40],ln:30,...TL,...TH},lab:[{at:"tori.pelvis",t:"Walk the hips over the top, knees tight"}]},
+ {d:1.2,step:"Across the back",tori:{p:[.3,.3,.05],r:[-130,220,-20],ln:30,...TL,...TH},lab:[{at:"tori.back",t:"Across the upper back, not the neck"}]},
+ {d:1.2,step:"Guard",tori:{p:[.35,.16,0],r:[-180,270,0],ln:0,hd:20,fl:{l:[.15,-.45,.35]},fr:{l:[-.15,-.45,.35]},hl:{c:[-.2,-.3,.3]},hr:{c:[.2,-.3,.3]}},lab:[{at:"tori.footL",t:"On your back, legs between you and them"}]}],
  {p:[0,.5,0],r:[0,80,0],ln:0,hd:-10,fl:W(.15,-.42,.06),fr:W(-.15,-.42,.06),kp:[0,0,1],hl:W(.12,.3,.04),hr:W(-.12,.35,.04)},{tgt:[.2,.35,.1],cam:[40,25,4]});
 const T0=()=>({p:[0,.98,-.45],r:[0,0,0],ln:6,sd:0,tw:0,hd:0,fl:W(.16,-.53),fr:W(-.16,-.4),hl:"uke.sleeveR",hr:"uke.lapelL",kp:[0,0,1],epL:null,epR:null,fyl:null,fyr:null});
 const U0=()=>({p:[0,.98,.45],r:[180,0,0],ln:6,sd:0,tw:0,hd:0,fl:W(-.16,.53),fr:W(.16,.4),hl:{c:[-.25,-.45,.25]},hr:{c:[.25,-.45,.25]},kp:[0,0,1],epL:null,epR:null,fyl:null,fyr:null});

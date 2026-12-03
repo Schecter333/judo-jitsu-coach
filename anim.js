@@ -97,10 +97,13 @@ function separate(figs){const ks=Object.keys(figs);if(ks.length<2)return;const A
     if(Math.abs(dy)>.12){if(dy>0)moveTorso(A.t,sc(dir,-def));else moveTorso(B.t,sc(dir,def))}
     else{moveTorso(B.t,sc(dir,def*.6));moveTorso(A.t,sc(dir,-def*.4))}moved=true}}
   if(!moved)break}}
-function obstacles(figs,k,isArm,side){const out=[];for(const o in figs){const O=figs[o];if(o!==k){out.push(...bodyCaps(O));if(O.kL)out.push(...limbCaps(O))}else if(isArm)out.push(...bodyCaps(O).slice(0,3));else if(O.kL){const os=side==="L"?"R":"L";out.push({a:O.t["hip"+os],b:O["k"+os],r:.07},{a:O["k"+os],b:O["a"+os],r:.055})}}return out}
+function obstacles(figs,k,isArm,side){const out=[];for(const o in figs){const O=figs[o];if(o!==k){out.push(...bodyCaps(O));if(O.kL)out.push(...limbCaps(O))}else{const bc=bodyCaps(O);
+  if(isArm){out.push(...bc.slice(0,3));if(O.kL)out.push(...limbCaps(O))}
+  else{out.push(bc[1],bc[2],bc[4]);if(O.kL){const os=side==="L"?"R":"L";out.push({a:O.t["hip"+os],b:O["k"+os],r:.07},{a:O["k"+os],b:O["a"+os],r:.055})}
+   if(O.eL)out.push({a:O.t.shL,b:O.eL,r:.05},{a:O.eL,b:O.wL,r:.045},{a:O.t.shR,b:O.eR,r:.05},{a:O.eR,b:O.wR,r:.045})}}}return out}
 function penetration(root,M,E,rl,obs){let p=0;const pts=[lv(root,M,.6),M,lv(M,E,.5)];
  for(const q of pts){if(q[1]<rl)p+=(rl-q[1])*2;for(const c of obs){const d=len(sub(q,cpSeg(q,c.a,c.b))),need=c.r+rl*.85;if(d<need)p+=need-d}}return p}
-function fixLimb(S,k,side,isArm,figs){const t=S.t;const root=isArm?(side==="L"?t.shL:t.shR):(side==="L"?t.hipL:t.hipR);
+function fixLimb(S,k,side,isArm,figs,prevM){const t=S.t;const root=isArm?(side==="L"?t.shL:t.shR):(side==="L"?t.hipL:t.hipR);
  const mk=isArm?"e"+side:"k"+side,ek=isArm?"w"+side:"a"+side;let M=S[mk],E=S[ek];if(!M||!E)return;
  const l1=isArm?L.ua:L.th,l2=isArm?L.fa:L.sh,rl=isArm?.055:.07;const obs=obstacles(figs,k,isArm,side);
  // push the end point out of other bodies (contact, not penetration)
@@ -110,10 +113,12 @@ function fixLimb(S,k,side,isArm,figs){const t=S.t;const root=isArm?(side==="L"?t
  const ax=nrm(sub(E,root));let pole0=sub(M,root);pole0=sub(pole0,sc(ax,dot(pole0,ax)));if(len(pole0)<1e-4)pole0=cross(ax,[0,1,0]);
  let best={M,E,p:base,cost:base};
  if(base>.004){for(let i=1;i<16;i++){const th=(i<8?i:i-16)*Math.PI/8;const pole=rotAxis(pole0,ax,th);const[M2,E2]=ik(root,E,l1,l2,pole);
-   const p=penetration(root,M2,E2,rl,obs),cost=p+Math.abs(th)*.02;if(cost<best.cost)best={M:M2,E:E2,p,cost}}}
+   const p=penetration(root,M2,E2,rl,obs),cost=p+Math.abs(th)*.02+(prevM?len(sub(M2,prevM))*.35:0);if(cost<best.cost)best={M:M2,E:E2,p,cost}}}
  else{const r=ik(root,E,l1,l2,pole0);best.M=r[0];best.E=r[1]}
  const dE=sub(best.E,S[ek]);S[mk]=best.M;S[ek]=best.E;if(!isArm){const tk="toe"+side;if(S[tk])S[tk]=add(S[tk],dE)}}
-function grounded(S){const t=S.t;let lo=Math.min(t.P[1]-.12,t.C[1]-.14,t.H[1]-.105);if(lo<0)moveAll(S,[0,-lo,0])}
+function grounded(S){const t=S.t;let lo=Math.min(t.P[1]-.12,t.C[1]-.14,t.H[1]-.105,t.shL[1]-.07,t.shR[1]-.07);
+ for(const[k,r]of[["kL",.055],["kR",.055],["eL",.045],["eR",.045]])if(S[k])lo=Math.min(lo,S[k][1]-r);if(lo<0)moveAll(S,[0,-lo,0]);
+ for(const[k,r]of[["wL",.03],["wR",.03],["aL",.06],["aR",.06],["toeL",.012],["toeR",.012]])if(S[k]&&S[k][1]<r)S[k]=[S[k][0],r,S[k][2]]}
 function moveAll(S,v){moveTorso(S.t,v);for(const k of["kL","kR","aL","aR","eL","eR","wL","wR","toeL","toeR"])if(S[k])S[k]=add(S[k],v)}
 function solveFrame(poses,prev){const figs={};
  for(const k in poses){figs[k]={t:torso(poses[k])};if(prev&&prev[k])Object.assign(figs[k],{kL:prev[k].kL,kR:prev[k].kR,aL:prev[k].aL,aR:prev[k].aR,eL:prev[k].eL,eR:prev[k].eR,wL:prev[k].wL,wR:prev[k].wR,toeL:prev[k].toeL,toeR:prev[k].toeR})}
@@ -121,9 +126,9 @@ function solveFrame(poses,prev){const figs={};
  for(const k of order){const S=figs[k];if(!S.kL){S.kL=S.t.hipL;S.kR=S.t.hipR;S.aL=add(S.t.hipL,[0,-.85,0]);S.aR=add(S.t.hipR,[0,-.85,0])}}
  separate(figs);
  for(const k of order)legs(figs[k],poses[k],figs);
- for(const k of order)for(const sd of["L","R"])fixLimb(figs[k],k,sd,false,figs);
+ for(const k of order)for(const sd of["L","R"])fixLimb(figs[k],k,sd,false,figs,prev&&prev[k]&&prev[k]["k"+sd]);
  for(let i=0;i<2;i++)for(const k of order)arms(figs[k],poses[k],figs);
- for(const k of order)for(const sd of["L","R"])fixLimb(figs[k],k,sd,true,figs);
+ for(const k of order)for(const sd of["L","R"])fixLimb(figs[k],k,sd,true,figs,prev&&prev[k]&&prev[k]["e"+sd]);
  for(const k of order)grounded(figs[k]);
  return figs}
 
@@ -210,6 +215,13 @@ function smoothFigs(d,s,a){if(!d||a>=1)return JSON.parse(JSON.stringify(s));cons
 const GLC={tori:{gi:[.2,.43,.9],line:[.1,.25,.6],belt:[.07,.07,.09]},uke:{gi:[.93,.93,.91],line:[.66,.68,.72],belt:[.13,.35,.85]},skin:[.88,.67,.52],hair:[.16,.13,.11],eye:[.08,.06,.05]};
 function hexRGB(h,def){h=String(h||"").trim();const m=h.match(/^#([0-9a-f]{6})$/i);if(!m)return def;const n=parseInt(m[1],16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]}
 function Mesh(){this.v=[];this.i=[]}
+Mesh.prototype.face=function(ps,c){const n=nrm(cross(sub(ps[1],ps[0]),sub(ps[2],ps[0])));const b=this.v.length/9;for(const p of ps)this.vert(p,n,c);for(let i=1;i<ps.length-1;i++)this.i.push(b,b+i,b+i+1)};
+// FlowRoll-style foot: flat sole, high heel under the ankle, sloping to a low toe (a triangle seen from the side)
+Mesh.prototype.wedge=function(A,F,U,R,c){const P=(f,u,r)=>add(A,add(add(sc(F,f),sc(U,u)),sc(R,r)));
+ const hb=-.06,tf=.175,so=-.075,hw=.043,tw=.03;
+ const sHL=P(hb,so,-hw),sHR=P(hb,so,hw),sTL=P(tf,so,-tw),sTR=P(tf,so,tw),aL=P(-.035,.025,-.038),aR=P(-.035,.025,.038),tL=P(tf,so+.018,-tw),tR=P(tf,so+.018,tw);
+ this.face([sHL,sTL,sTR,sHR],c);this.face([sHR,aR,aL,sHL],c);this.face([aL,aR,tR,tL],c);this.face([sTL,tL,tR,sTR],c);
+ this.face([sHL,aL,tL,sTL],c);this.face([sHR,sTR,tR,aR],c)};
 Mesh.prototype.vert=function(p,n,c){this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2]);return this.v.length/9-1};
 /* tube along points with per-point frames; rx along X, ry along Y */
 Mesh.prototype.tube=function(P,ref,prof,colf,ns,o){o=o||{};const n=P.length,base=this.v.length/9;let X=null;const rings=[];
@@ -251,8 +263,8 @@ function buildFig(M,S,who){const C=GLC[who],t=S.t,b=t.b,cf=t.c,sk=GLC.skin;
  // legs and feet
  for(const sd of["L","R"]){const hp=sd==="L"?t.hipL:t.hipR,K=S["k"+sd],A=S["a"+sd],Tt=S["toe"+sd];
   M.tube(limbPts(add(hp,sc(b.U,.03)),K,A,20,.07),b.R,LEGP,u=>u<.915?C.gi:sk,12,{capEnd:true});
-  const fd=nrm(sub(Tt,A)),side=nrm(cross(fd,[0,1,0])),up=nrm(cross(side,fd));
-  M.tube([add(A,add(sc(fd,-.045),sc(up,-.035))),add(A,add(sc(fd,.02),sc(up,-.03))),add(A,add(sc(fd,.1),sc(up,-.04))),add(A,add(sc(fd,.155),sc(up,-.048)))],side,lerpProf([[0,.035,.03],[.35,.045,.035],[.75,.046,.024],[1,.036,.018]]),()=>sk,10,{capStart:true,capEnd:true,frame:(k,T)=>{const s2=nrm(sub(side,sc(T,dot(side,T))));return[s2,cross(T,s2)]}})}
+  const fd=nrm(sub(Tt,A));let up=sub(K,A);up=sub(up,sc(fd,dot(up,fd)));up=len(up)<1e-4?[0,1,0]:nrm(up);const side=nrm(cross(fd,up));
+  M.wedge(A,fd,up,side,sk)}
  // arms and hands
  for(const sd of["L","R"]){const sh=sd==="L"?t.shL:t.shR,E=S["e"+sd],Wr=S["w"+sd];
   M.tube(limbPts(add(sh,sc(cf.U,-.01)),E,Wr,18,.07),cf.F,ARMP,u=>u<.885?C.gi:sk,12,{capStart:true});
