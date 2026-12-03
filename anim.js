@@ -19,7 +19,7 @@ const qAx=(v,a)=>{const h=a*D/2,s=Math.sin(h);return[v[0]*s,v[1]*s,v[2]*s,Math.c
 const qE=(y,p,r)=>qMul(qMul(qAx([0,1,0],y),qAx([1,0,0],p)),qAx([0,0,1],r));
 const qRot=(q,v)=>{const u=[q[0],q[1],q[2]],t=sc(cross(u,v),2);return add(add(v,sc(t,q[3])),cross(u,t))};
 const basisQ=q=>({F:qRot(q,[0,0,1]),U:qRot(q,[0,1,0]),R:qRot(q,[-1,0,0])});
-function ik(A,T,l1,l2,pole){let d=sub(T,A),dist=len(d);const mx=l1+l2-0.002;if(dist>mx)dist=mx;if(dist<0.06)dist=0.06;
+function ik(A,T,l1,l2,pole,mn){let d=sub(T,A),dist=len(d);const mx=l1+l2-0.002;if(dist>mx)dist=mx;const lo=mn||0.06;if(dist<lo)dist=lo;
  const u=nrm(d);let v=sub(pole,sc(u,dot(pole,u)));if(len(v)<1e-4)v=cross(u,[0,1,0]);if(len(v)<1e-4)v=[1,0,0];v=nrm(v);
  const ca=(l1*l1+dist*dist-l2*l2)/(2*l1*dist),sa=Math.sqrt(Math.max(0,1-ca*ca));
  return[add(A,add(sc(u,l1*ca),sc(v,l1*sa))),add(A,sc(u,dist))]}
@@ -68,17 +68,26 @@ function resolve(spec,S,figs,fallback){
  const s=typeof spec==="string"?spec:spec.m,[f,n]=s.split(".");const o=figs[f];let p=o?landmark(o,n):fallback;if(!p)p=fallback;
  return spec.o?add(p,spec.o):p}
 
+
+/* ---- anatomy: which way a knee or elbow can point ----
+ knee: points the way the front of the thigh faces (hip flexion swings it from forward to up to back);
+ elbow: points opposite the front of the upper arm. Hip rotation allows about ±40°, shoulder rotation about ±80°. */
+const LIM_LEG=40*Math.PI/180,LIM_ARM=80*Math.PI/180,MIN_LEG=.25,MIN_ARM=.18;
+function anatN(F,U,d,isArm){const th=Math.atan2(dot(d,F),-dot(d,U));let n=add(sc(F,Math.cos(th)),sc(U,Math.sin(th)));if(isArm)n=sc(n,-1);
+ n=sub(n,sc(d,dot(n,d)));if(len(n)<1e-3){n=sub(isArm?sc(F,-1):F,sc(d,dot(F,d)));if(len(n)<1e-3)n=cross(d,[0,1,0])}return nrm(n)}
+function sgnAng(a,b,ax){return Math.atan2(dot(cross(a,b),ax),dot(a,b))}
+function clampPole(pole,n,d,lim){let v=sub(pole,sc(d,dot(pole,d)));if(len(v)<1e-4)return n;v=nrm(v);let a=sgnAng(n,v,d);a=Math.max(-lim,Math.min(lim,a));return rotAxis(n,d,a)}
 function legs(S,P,figs){const t=S.t,b=t.b;
  const kp=add(add(sc(b.R,P.kp[0]),sc(b.U,P.kp[1])),sc(b.F,P.kp[2]));
  for(const side of["L","R"]){const hip=side==="L"?t.hipL:t.hipR;const T=resolve(side==="L"?P.fl:P.fr,S,figs,add(hip,[0,-.85,0]));
-  const out=sc(b.R,side==="L"?-.25:.25);const[K,A]=ik(hip,T,L.th,L.sh,add(kp,out));S["k"+side]=K;S["a"+side]=A;
+  const out=sc(b.R,side==="L"?-.25:.25);const dd=nrm(sub(T,hip)),nn=anatN(b.F,b.U,dd,false);const[K,A]=ik(hip,T,L.th,L.sh,clampPole(add(kp,out),nn,dd,LIM_LEG),MIN_LEG);S["k"+side]=K;S["a"+side]=A;
   let fd;const fy=side==="L"?P.fyl:P.fyr;if(fy!=null)fd=rotY([0,0,1],fy*D);else{fd=[b.F[0],0,b.F[2]];if(len(fd)<.2)fd=[-b.U[0],0,-b.U[2]];if(len(fd)<.2)fd=[0,0,1];fd=nrm(fd)}
   const lift=A[1]>.16;S["toe"+side]=add(A,lift?sc(nrm(add(fd,sc(sub(K,A),-.3))),.17):[fd[0]*.17,-.05,fd[2]*.17])}}
 function arms(S,P,figs){const t=S.t,c=t.c;
  for(const side of["L","R"]){const sh=side==="L"?t.shL:t.shR,sg=side==="L"?-1:1;
   const T=resolve(side==="L"?P.hl:P.hr,S,figs,add(sh,sc(c.U,-.5)));
   const ep=P["ep"+side]?add(add(sc(c.R,P["ep"+side][0]),sc(c.U,P["ep"+side][1])),sc(c.F,P["ep"+side][2])):add(add(sc(c.U,-1),sc(c.R,sg*.7)),sc(c.F,-.35));
-  const[E,W]=ik(sh,T,L.ua,L.fa,ep);S["e"+side]=E;S["w"+side]=W}}
+  const dd=nrm(sub(T,sh)),nn=anatN(c.F,c.U,dd,true);const[E,W]=ik(sh,T,L.ua,L.fa,clampPole(ep,nn,dd,LIM_ARM),MIN_ARM);S["e"+side]=E;S["w"+side]=W}}
 
 
 /* ---- collision ---- */
@@ -97,7 +106,7 @@ function separate(figs){const ks=Object.keys(figs);if(ks.length<2)return;const A
     if(Math.abs(dy)>.12){if(dy>0)moveTorso(A.t,sc(dir,-def));else moveTorso(B.t,sc(dir,def))}
     else{moveTorso(B.t,sc(dir,def*.6));moveTorso(A.t,sc(dir,-def*.4))}moved=true}}
   if(!moved)break}}
-function obstacles(figs,k,isArm,side){const out=[];for(const o in figs){const O=figs[o];if(o!==k){out.push(...bodyCaps(O));if(O.kL)out.push(...limbCaps(O))}else{const bc=bodyCaps(O);
+function obstacles(figs,k,isArm,side){const out=[];for(const o in figs){const O=figs[o];if(o!==k){out.push(...bodyCaps(O));if(O.kL)out.push(...limbCaps(O));if(O.eL)out.push({a:O.t.shL,b:O.eL,r:.05},{a:O.eL,b:O.wL,r:.042},{a:O.t.shR,b:O.eR,r:.05},{a:O.eR,b:O.wR,r:.042})}else{const bc=bodyCaps(O);
   if(isArm){out.push(...bc.slice(0,3));if(O.kL)out.push(...limbCaps(O))}
   else{out.push(bc[1],bc[2],bc[4]);if(O.kL){const os=side==="L"?"R":"L";out.push({a:O.t["hip"+os],b:O["k"+os],r:.07},{a:O["k"+os],b:O["a"+os],r:.055})}
    if(O.eL)out.push({a:O.t.shL,b:O.eL,r:.05},{a:O.eL,b:O.wL,r:.045},{a:O.t.shR,b:O.eR,r:.05},{a:O.eR,b:O.wR,r:.045})}}}return out}
@@ -110,11 +119,20 @@ function fixLimb(S,k,side,isArm,figs,prevM){const t=S.t;const root=isArm?(side==
  for(const c of obs){const q=cpSeg(E,c.a,c.b),d=len(sub(E,q));if(d<c.r*.92&&c.r>.1){const n=d<1e-5?[0,1,0]:nrm(sub(E,q));E=add(q,sc(n,c.r*.95))}}
  if(!isArm&&E[1]<.07)E=[E[0],.07,E[2]];
  let base=penetration(root,M,E,rl,obs);
- const ax=nrm(sub(E,root));let pole0=sub(M,root);pole0=sub(pole0,sc(ax,dot(pole0,ax)));if(len(pole0)<1e-4)pole0=cross(ax,[0,1,0]);
+ const ax=nrm(sub(E,root));const fr=isArm?t.c:t.b,lim=isArm?LIM_ARM:LIM_LEG,mn=isArm?MIN_ARM:MIN_LEG,nn=anatN(fr.F,fr.U,ax,isArm);
+ const pole0=clampPole(sub(M,root),nn,ax,lim);
  let best={M,E,p:base,cost:base};
- if(base>.004){for(let i=1;i<16;i++){const th=(i<8?i:i-16)*Math.PI/8;const pole=rotAxis(pole0,ax,th);const[M2,E2]=ik(root,E,l1,l2,pole);
-   const p=penetration(root,M2,E2,rl,obs),cost=p+Math.abs(th)*.02+(prevM?len(sub(M2,prevM))*.35:0);if(cost<best.cost)best={M:M2,E:E2,p,cost}}}
- else{const r=ik(root,E,l1,l2,pole0);best.M=r[0];best.E=r[1]}
+ {const r=ik(root,E,l1,l2,pole0,mn);best={M:r[0],E:r[1],p:penetration(root,r[0],r[1],rl,obs)};best.cost=best.p+(prevM?len(sub(r[0],prevM))*.35:0)}
+ if(best.p>.004){const a0=sgnAng(nn,nrm(sub(pole0,sc(ax,dot(pole0,ax)))),ax);
+  for(let i=-8;i<=8;i++){const a=i/8*lim;if(Math.abs(a-a0)<1e-3)continue;const pole=rotAxis(nn,ax,a);const[M2,E2]=ik(root,E,l1,l2,pole,mn);
+   const p=penetration(root,M2,E2,rl,obs),cost=p+Math.abs(a-a0)*.02+(prevM?len(sub(M2,prevM))*.35:0);if(cost<best.cost)best={M:M2,E:E2,p,cost}}}
+ // a limb can't pass through a body: slide the hand or foot out until the whole limb clears
+ if(best.p>.004){let Mx=best.M,Ex=best.E;
+  for(let it=0;it<6;it++){let push=[0,0,0],hit=false;
+   for(const[q,wgt,rq]of[[lv(root,Mx,.6),.5,rl],[Mx,.8,rl],[lv(Mx,Ex,.5),1,rl*.9],[Ex,1,rl*.8]])for(const c of obs){const cp=cpSeg(q,c.a,c.b),dv=sub(q,cp),d=len(dv),need=c.r+rq*.85;
+    if(d<need){hit=true;const nv=d<1e-5?[0,1,0]:sc(dv,1/d);push=add(push,sc(nv,(need-d)*wgt))}}
+   if(!hit)break;Ex=add(Ex,push);if(!isArm&&Ex[1]<.07)Ex=[Ex[0],.07,Ex[2]];const ax2=nrm(sub(Ex,root)),n2=anatN(fr.F,fr.U,ax2,isArm),r=ik(root,Ex,l1,l2,clampPole(sub(Mx,root),n2,ax2,lim),mn);Mx=r[0];Ex=r[1]}
+  best.M=Mx;best.E=Ex}
  const dE=sub(best.E,S[ek]);S[mk]=best.M;S[ek]=best.E;if(!isArm){const tk="toe"+side;if(S[tk])S[tk]=add(S[tk],dE)}}
 function grounded(S){const t=S.t;let lo=Math.min(t.P[1]-.12,t.C[1]-.14,t.H[1]-.105,t.shL[1]-.07,t.shR[1]-.07);
  for(const[k,r]of[["kL",.055],["kR",.055],["eL",.045],["eR",.045]])if(S[k])lo=Math.min(lo,S[k][1]-r);if(lo<0)moveAll(S,[0,-lo,0]);
@@ -412,5 +430,5 @@ function Viewer(canvas,anim,opts){
   view(v){const V={front:[90,10,4.4],side:[0,10,4.4],top:[30,80,5],reset:[anim.cam?.[0]??38,anim.cam?.[1]??16,anim.cam?.[2]??4.4]}[v];if(V){cam.yaw=V[0];cam.pitch=V[1];cam.dist=V[2];draw()}},
   steps:keys.slice(1).map(k=>k.k),
   destroy(){alive=false;cancelAnimationFrame(raf);ro.disconnect();if(GLR)GLR.destroy();if(glc)glc.remove()}}}
-window.G3D={Viewer,basis,landmark,makeGL};
+window.G3D={Viewer,basis,landmark,makeGL,_t:{build,blend,solveFrame,bodyCaps,limbCaps,anatN,cpSeg}};
 })();
