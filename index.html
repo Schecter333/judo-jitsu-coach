@@ -140,7 +140,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </div></nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
-<script src="bjj.js"></script><script src="judo.js"></script><script src="anim.js"></script><script src="motions.js"></script><script src="advanced.js"></script><script src="extra.js"></script><script src="coach.js"></script><script src="waist.js"></script><script src="foundations.js"></script>
+<script src="bjj.js"></script><script src="judo.js"></script><script src="anim.js"></script><script src="motions.js"></script><script src="advanced.js"></script><script src="extra.js"></script><script src="coach.js"></script><script src="waist.js"></script><script src="foundations.js"></script><script src="separate.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -457,7 +457,7 @@ function techSheet(id){const t=techById(id);if(!t)return;const me=S.tech[id]||{}
   <div class="cap" id="cap3"><b>Loading…</b></div>
   <div class="ctl"><button data-act="v3" data-v="prev" aria-label="Previous step">⏮</button><button data-act="v3" data-v="play" id="v3play" aria-label="Play or pause">❚❚</button><button data-act="v3" data-v="next" aria-label="Next step">⏭</button><button data-act="v3" data-v="slow" id="v3slow">0.5×</button><span class="grow"></span><button data-act="v3" data-v="front">Front</button><button data-act="v3" data-v="side">Side</button><button data-act="v3" data-v="top">Top</button><button data-act="v3" data-v="reset" aria-label="Reset view">⟲</button></div>
   <div class="chips" id="steps3"></div>
-  <p class="mute" style="font-size:13px;margin:6px 0 0">Drag to rotate, pinch to zoom, tap a step to jump to it. Blue gi = tori (you), white gi = uke.${A.own?"":` This card shows the closest base movement (${esc(tname(A.from))}); the text below covers the differences.`}</p>`:""}
+  <p class="mute" style="font-size:13px;margin:6px 0 0">Drag to rotate, pinch to zoom, tap a step to jump to it. ${t.disc==="bjj"?"Blue = you, white = your training partner.":"Blue gi = tori (you), white gi = uke."}${A.own?"":` This card shows the closest base movement (${esc(tname(A.from))}); the text below covers the differences.`}</p>`:""}
  ${t.r?`<div class="warn">${esc(t.r)}</div>`:""}
  ${t.d?`<p>${esc(t.d)}</p>`:""}
  <dl class="kv">${f("k","Kuzushi")}${f("s","Tai-sabaki")}${f("g","Kumi-kata (grip)")}${f("e","How to get there")}</dl>

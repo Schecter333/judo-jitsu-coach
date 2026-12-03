@@ -215,4 +215,6 @@ const two=P.find(s=>s.lv===2);if(two)two.ids.unshift("j-timing");
 
 /* ---------- BJJ pacing: slower moves and a pause on every position ---------- */
 window.paceBJJ=function(a){if(!a||a._paced)return a;a._paced=true;
- a.keys=a.keys.map(k=>Object.assign({},k,{d:Math.max(1.2,(k.d??1.1)*1.6),hold:k.hold??.8}));return a};
+ const tx=x=>typeof x!=="string"?x:x.replace(/\bUke's\b/g,"Partner's").replace(/\buke's\b/g,"partner's").replace(/\bUke\b/g,"Partner").replace(/\buke\b/g,"partner").replace(/\btori\b/gi,"you");
+ a.who=["You","Partner"];
+ a.keys=a.keys.map(k=>Object.assign({},k,{d:Math.max(1.2,(k.d??1.1)*1.6),hold:k.hold??.8,step:tx(k.step),lab:(k.lab||[]).map(l=>Object.assign({},l,{t:tx(l.t)}))}));return a};

@@ -378,7 +378,7 @@ function Viewer(canvas,anim,opts){
     ctx.fillStyle="#121722";ls.forEach((x,j)=>ctx.fillText(x,bx+7,by+5+j*lh))}}
   // legend
   ctx.font="500 11px Inter,sans-serif";ctx.textBaseline="bottom";ctx.textAlign="left";ctx.fillStyle=ink;
-  if(!anim.solo){ctx.fillStyle="#2d63e0";ctx.fillRect(10,H-20,10,10);ctx.fillStyle=ink;ctx.fillText("Tori",24,H-9);ctx.fillStyle="#f5f5f2";ctx.strokeStyle="#8b8f98";ctx.fillRect(62,H-20,10,10);ctx.strokeRect(62,H-20,10,10);ctx.fillStyle=ink;ctx.fillText("Uke",76,H-9)}
+  if(!anim.solo){ctx.fillStyle="#2d63e0";ctx.fillRect(10,H-20,10,10);ctx.fillStyle=ink;ctx.fillText((anim.who||["Tori"])[0],24,H-9);ctx.fillStyle="#f5f5f2";ctx.strokeStyle="#8b8f98";ctx.fillRect(62,H-20,10,10);ctx.strokeRect(62,H-20,10,10);ctx.fillStyle=ink;ctx.fillText((anim.who||[0,"Uke"])[1],76,H-9)}
  }
  function loop(ts){if(!alive)return;const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;
   if(playing){time+=dt*speed;if(time>total+1.2)time=0}draw();opts&&opts.onTime&&opts.onTime(Math.min(time,total)/total);raf=requestAnimationFrame(loop)}
